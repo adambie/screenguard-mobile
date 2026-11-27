@@ -70,7 +70,10 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
     } catch (e) {
-      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
+      if (mounted) {
+        _refresh();
+        _snack(friendlyError(AppLocalizations.of(context), e), error: true);
+      }
     } finally {
       if (mounted) setState(() => _applyingAdj = false);
     }
