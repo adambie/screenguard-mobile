@@ -1,0 +1,7 @@
+Apps: drag them between Blocked, groups with their own daily limit, and Allowed. Allow or keep blocked new apps right from the dashboard.
+
+Web pages: block or allow sites the same way.
+
+Lock for today or until you unlock, keeping the child's time. Tap the ±15m amount to set any time. Add a time window to several days at once.
+
+Accepting a new computer works again (enter its pairing code). Visible Update button. Rarely used settings are folded away.
