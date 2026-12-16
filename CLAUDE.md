@@ -29,11 +29,15 @@ lib/
                        (en/pl/es/fr/de/pt). NOT gen-l10n — no ARB files.
                        Adding a string = add a getter + entries in every locale map.
   settings_provider.dart  theme mode / language / show-logs, in SharedPreferences
-  screens/             dashboard, profile_detail, agents, agent_detail, login,
-                       server_setup, settings, about
+  screens/             dashboard, profile_detail, apps (apps board + GroupSheet),
+                       agents, agent_detail, login, server_setup, settings, about
   widgets/             daily_limits_editor, schedule_editor, usage_chart (fl_chart),
-                       screen_guard_logo
-test/widget_test.dart  4 model-level unit tests (no widget tests despite the name)
+                       screen_guard_logo, adjust_time_dialog, collapsible_card,
+                       board (BoardTile/BoardBox: tap-to-move + long-press drag),
+                       apps_card, sites_board (SitesCard + web pages screen)
+test/                 widget_test.dart: model-parsing unit tests (despite the name);
+                       boards_test.dart: domain clean-up, week summaries, apps parsing;
+                       adjust_time_dialog_test.dart: widget tests
 ```
 
 Server discovery is mDNS over `_parctrl._tcp.local.` in `server_setup_screen.dart`,
@@ -76,6 +80,23 @@ offering admin creation). Self-hosted keeps mDNS discovery and manual entry; man
 defaults the port to **8080** when none is typed, while an explicit `http://`/`https://`
 scheme is used verbatim (so `https://host` stays on 443).
 
+## Server behaviours the app relies on (verified in both server repos, Dec 2026)
+
+- **Feature detection, not versions.** `today.parent_lock` is always sent by servers with
+  the parent lock (#28, null when unlocked); its *absence* makes the app fall back to
+  `/lock-now`. `GET /profiles/{id}/apps`, `/app-approvals` and `/app-requests` answering
+  404 hides apps (providers return null/empty via `_getOrNull`).
+- **Accept needs the pairing code** typed by the parent: `POST /agents/{id}/accept
+  {"pairing_code"}` (403 `wrong_code` + `attempts_left`, 409 `not_waiting`). New servers
+  send `pairing_requested`, never the code; old ones sent `pairing_code` and ignore the body.
+- **Moving an app to Allowed** (no group) can leave it claimed by another group's category
+  or prefix rule, so `_move` repeats `membership {member:false}` and re-reads the board (≤5),
+  the same loop the web UI runs in Flask.
+- **Web pages:** a new profile is pre-filled with ~11 common domains (disabled), and a second
+  POST of an existing domain is a 500 (UNIQUE), so adding PATCHes an existing entry.
+  `enabled` = blocked; "Allowed" = listed but not blocked.
+- Group limits/extra time/delete are refused for the `blocked` builtin group.
+
 ## Release / CI
 
 `.github/workflows/release.yml` is the **only** workflow. Trigger: `push` of a tag
@@ -116,7 +137,7 @@ Redoing a release: `gh run rerun <id>`, or delete + re-push the tag
 (`git push origin :refs/tags/v0.0.10`, then re-tag). `action-gh-release@v2` updates an
 existing release rather than failing, so a re-run replaces the asset in place.
 
-Current state: tag `v0.0.9`, one release, one successful run.
+Current state: tag `v0.0.13` (Dec 2026).
 
 ## F-Droid
 
@@ -153,11 +174,19 @@ three ABIs' Flutter engine).
   signatures are not guaranteed stable between releases — a user may have to uninstall
   before sideloading the next APK. Fixing this means a real keystore in repo secrets;
   don't do it unsolicited, but flag it if release/distribution comes up.
-- **Nothing verifies the code before a tag.** No `flutter analyze`, no `flutter test` in
-  CI, and **flutter/dart are not installed on this machine** — `which flutter` fails. So
-  `test/widget_test.dart` never actually runs anywhere, and a compile error surfaces only
-  when a tag is pushed. Reason carefully about Dart changes; you cannot compile-check them
-  here. Say so rather than claiming a change is verified.
+- **CI verifies nothing before a tag** — no `flutter analyze`, no `flutter test` in the
+  workflow, so a compile error surfaces only when a tag is pushed. Check locally instead:
+  Flutter 3.47.2 (the CI pin) is installed at `~/sdk/flutter` (not on PATH by default):
+  ```bash
+  export PATH=$HOME/sdk/flutter/bin:$PATH
+  flutter analyze && flutter test
+  git checkout analysis_options.yaml pubspec.lock   # see below
+  ```
+  Every flutter run rewrites `analysis_options.yaml` (adds an `analyzer: exclude:` block)
+  and `pub get` re-resolves `pubspec.lock` (the committed lock predates the 3.47.2 pin, so
+  5 SDK-pinned packages move). Restore both before committing unless that's the point.
+  No Android SDK here, so `flutter build apk` doesn't run locally; UI is never seen on a
+  device before release — say so rather than claiming a screen is verified.
 - `applicationId` / `namespace` is `cc.screenguard.mobile` (renamed from the scaffold
   placeholder `com.parentalcontrol.mobile` before F-Droid submission; the Kotlin source
   lives at `android/app/src/main/kotlin/cc/screenguard/mobile/`). Changing it again breaks

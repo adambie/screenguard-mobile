@@ -4,16 +4,18 @@ The app talks directly to your own ScreenGuard server over your local network. T
 
 <b>What you can do</b>
 <ul>
-<li>Find your server automatically on the local network via mDNS, with no IP address to type in</li>
-<li>Set daily screen time limits and weekly schedules per profile</li>
-<li>Lock a profile immediately, or send a message to whoever is using it</li>
-<li>Approve and pair new devices, rename them, and assign users to profiles</li>
-<li>Review usage over time with per-profile charts</li>
+<li>See each child's time left today, add or remove time, or lock them for today or until you unlock</li>
+<li>Manage apps: drag them between Blocked, groups with their own daily limit, and Allowed</li>
+<li>Answer new-app requests: with "Block new apps" on, a new app waits until you allow it</li>
+<li>Block or allow web pages the same way</li>
+<li>Set daily limits and allowed time windows per weekday, with Mon–Fri and weekend shortcuts</li>
+<li>Approve new computers with their pairing code, update them, and assign accounts to children</li>
+<li>Find your server automatically on the local network via mDNS</li>
 </ul>
 
 <b>Requirements</b>
 <ul>
-<li>A running ScreenGuard server (v0.10.1 or later) reachable from your phone</li>
+<li>A running ScreenGuard server reachable from your phone (v0.10.22 or later for apps and the parent lock)</li>
 <li>The server and agent are separate free software, at https://github.com/adambie/screenguard</li>
 </ul>
 
