@@ -6,8 +6,12 @@ import '../data_providers.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../utils.dart';
+import '../widgets/adjust_time_dialog.dart';
+import '../widgets/apps_card.dart';
+import '../widgets/collapsible_card.dart';
 import '../widgets/daily_limits_editor.dart';
 import '../widgets/schedule_editor.dart';
+import '../widgets/sites_board.dart';
 import '../widgets/usage_chart.dart';
 
 class ProfileDetailScreen extends ConsumerStatefulWidget {
@@ -24,12 +28,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
   bool _applyingAdj = false;
   bool _locking = false;
   bool _unlocking = false;
-  final _domainCtrl = TextEditingController();
-  bool _addingDomain = false;
 
   @override
   void dispose() {
-    _domainCtrl.dispose();
     super.dispose();
   }
 
@@ -37,16 +38,27 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
     ref.invalidate(profileStatusProvider(widget.profileId));
     ref.invalidate(profileDetailProvider(widget.profileId));
     ref.invalidate(blockedDomainsProvider(widget.profileId));
+    ref.invalidate(appsBoardProvider(widget.profileId));
+    ref.invalidate(appApprovalsProvider(widget.profileId));
     ref.invalidate(dashboardProvider);
+  }
+
+  Future<void> _editAdjustment() async {
+    final v = await showAdjustTimeDialog(context, _adjustPending);
+    if (v != null && mounted) setState(() => _adjustPending = v);
   }
 
   Future<void> _applyAdjustment() async {
     if (_adjustPending == 0) return;
     setState(() => _applyingAdj = true);
     try {
-      final today = DateTime.now();
-      final dateStr =
-          '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+      final now = DateTime.now();
+      final dateStr = ref
+              .read(profileStatusProvider(widget.profileId))
+              .valueOrNull
+              ?.today
+              .date ??
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
       await ref.read(apiClientProvider).post(
         '/profiles/${widget.profileId}/adjustments',
         {'target_date': dateStr, 'adjustment_minutes': _adjustPending, 'reason': null},
@@ -80,6 +92,74 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(e.message, error: true);
     } finally {
       if (mounted) setState(() => _locking = false);
+    }
+  }
+
+  /// Parent lock (#28): locks without touching the child's time.
+  Future<void> _parentLock() async {
+    final l = AppLocalizations.of(context);
+    final mode = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.nights_stay_outlined),
+              title: Text(l.lockToday),
+              subtitle: Text(l.lockTodayDesc),
+              onTap: () => Navigator.pop(ctx, 'today'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.lock_outlined),
+              title: Text(l.lockUntilUnlocked),
+              subtitle: Text(l.lockUntilUnlockedDesc),
+              onTap: () => Navigator.pop(ctx, 'until_unlocked'),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Text(l.lockKeepsTime,
+                  style: TextStyle(
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                      fontSize: 12)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mode == null) return;
+    setState(() => _locking = true);
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post('/profiles/${widget.profileId}/lock', {'mode': mode});
+      _refresh();
+      if (mounted) _snack(l.screenTimeLocked);
+    } on UnauthorizedException {
+      ref.read(authProvider.notifier).relogin();
+    } on ApiException catch (e) {
+      if (mounted) _snack(e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _locking = false);
+    }
+  }
+
+  Future<void> _parentUnlock() async {
+    final l = AppLocalizations.of(context);
+    setState(() => _unlocking = true);
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post('/profiles/${widget.profileId}/unlock');
+      _refresh();
+      if (mounted) _snack(l.screenTimeUnlocked);
+    } on UnauthorizedException {
+      ref.read(authProvider.notifier).relogin();
+    } on ApiException catch (e) {
+      if (mounted) _snack(e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _unlocking = false);
     }
   }
 
@@ -229,56 +309,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
     }
   }
 
-  Future<void> _toggleDomain(String domainId, bool enabled) async {
-    try {
-      await ref.read(apiClientProvider).patch(
-        '/profiles/${widget.profileId}/blocked-domains/$domainId',
-        {'enabled': enabled},
-      );
-      ref.invalidate(blockedDomainsProvider(widget.profileId));
-    } on UnauthorizedException {
-      ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
-    }
-  }
 
-  Future<void> _addDomain(String domain) async {
-    if (domain.isEmpty) return;
-    setState(() => _addingDomain = true);
-    try {
-      await ref.read(apiClientProvider).post(
-        '/profiles/${widget.profileId}/blocked-domains',
-        {'domain': domain},
-      );
-      _domainCtrl.clear();
-      ref.invalidate(blockedDomainsProvider(widget.profileId));
-      if (mounted) _snack(AppLocalizations.of(context).domainAdded);
-    } on UnauthorizedException {
-      ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
-    } finally {
-      if (mounted) setState(() => _addingDomain = false);
-    }
-  }
 
-  Future<void> _removeDomain(String domainId) async {
-    final l = AppLocalizations.of(context);
-    final ok = await _confirm(l.confirm, l.confirmRemoveDomain);
-    if (!ok) return;
-    try {
-      await ref
-          .read(apiClientProvider)
-          .delete('/profiles/${widget.profileId}/blocked-domains/$domainId');
-      ref.invalidate(blockedDomainsProvider(widget.profileId));
-      if (mounted) _snack(AppLocalizations.of(context).domainDeleted);
-    } on UnauthorizedException {
-      ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
-    }
-  }
 
   void _showRenameDialog(String currentName) {
     final l = AppLocalizations.of(context);
@@ -437,13 +469,15 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                       onSave: _saveSchedules,
                     ),
                     const SizedBox(height: 16),
-                    _buildBlockedSitesCard(context),
-                    const SizedBox(height: 16),
-                    _buildLockBehaviorCard(context, profile),
-                    const SizedBox(height: 16),
-                    _buildLanguageCard(context, profile),
-                    const SizedBox(height: 16),
-                    _buildLinkedUsersCard(context, profile),
+                    AppsCard(
+                      profileId: widget.profileId,
+                      profileName: profile.displayName,
+                    ),
+                    SitesCard(
+                      profileId: widget.profileId,
+                      profileName: profile.displayName,
+                    ),
+                    _buildMoreSettings(context, profile),
                     const SizedBox(height: 32),
                   ],
                 ),
@@ -529,17 +563,36 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                     ),
                     Column(
                       children: [
-                        Text(
-                          _adjustPending == 0
-                              ? l.adjust
-                              : '${_adjustPending > 0 ? '+' : '-'}${formatMinutes(_adjustPending.abs())}',
-                          style: TextStyle(
-                            color: _adjustPending > 0
-                                ? Colors.green
-                                : _adjustPending < 0
-                                    ? cs.error
-                                    : cs.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
+                        // Once a ±15m is pending, tapping the value edits it exactly.
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: _adjustPending == 0 ? null : _editAdjustment,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 2),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _adjustPending == 0
+                                      ? l.adjust
+                                      : '${_adjustPending > 0 ? '+' : '-'}${formatMinutes(_adjustPending.abs())}',
+                                  style: TextStyle(
+                                    color: _adjustPending > 0
+                                        ? Colors.green
+                                        : _adjustPending < 0
+                                            ? cs.error
+                                            : cs.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (_adjustPending != 0) ...[
+                                  const SizedBox(width: 4),
+                                  Icon(Icons.edit_outlined,
+                                      size: 14, color: cs.onSurfaceVariant),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -585,6 +638,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
+                if (today.parentLockSupported)
+                  _buildParentLockRow(context, today, canUnlock)
+                else
                 Row(
                   children: [
                     Expanded(
@@ -644,92 +700,104 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
     );
   }
 
-  Widget _buildBlockedSitesCard(BuildContext context) {
+  Widget _spinner() => const SizedBox(
+      height: 14, width: 14, child: CircularProgressIndicator(strokeWidth: 2));
+
+  /// Lock / Unlock with the parent lock; "Restore time" stays for deductions
+  /// (or a lock made by an older app via /lock-now).
+  Widget _buildParentLockRow(
+      BuildContext context, TodayStatus today, bool canRestore) {
     final l = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
-    final domainsAsync = ref.watch(blockedDomainsProvider(widget.profileId));
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.blockedSites, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            domainsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Text('Error: $e'),
-              data: (domains) {
-                if (domains.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      l.noBlockedSites,
-                      style: TextStyle(color: cs.onSurfaceVariant),
-                    ),
-                  );
-                }
-                return Column(
-                  children: domains.map((d) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              d.domain,
-                              style: const TextStyle(fontWeight: FontWeight.w500),
-                            ),
-                          ),
-                          Switch(
-                            value: d.enabled,
-                            onChanged: (v) => _toggleDomain(d.id, v),
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.close, size: 18, color: cs.onSurfaceVariant),
-                            onPressed: () => _removeDomain(d.id),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                );
-              },
+    final green = OutlinedButton.styleFrom(
+      foregroundColor: Colors.green,
+      side: const BorderSide(color: Colors.green),
+    );
+    if (today.parentLocked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(Icons.lock, size: 16, color: cs.error),
+            const SizedBox(width: 6),
+            Text(
+              today.parentLockUntil != null
+                  ? l.lockedUntilMidnight
+                  : l.lockedUntilUnlocked,
+              style: TextStyle(color: cs.error, fontWeight: FontWeight.w600),
             ),
-            const Divider(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _domainCtrl,
-                    decoration: InputDecoration(
-                      hintText: l.domainHint,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (v) => _addDomain(v.trim()),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _addingDomain ? null : () => _addDomain(_domainCtrl.text.trim()),
-                  child: _addingDomain
-                      ? const SizedBox(
-                          height: 14,
-                          width: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(l.addSite),
-                ),
-              ],
+          ]),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _unlocking ? null : _parentUnlock,
+              icon: _unlocking ? _spinner() : const Icon(Icons.lock_open_outlined),
+              label: Text(l.unlock),
+              style: green,
             ),
-          ],
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: _locking ? null : _parentLock,
+            icon: _locking ? _spinner() : const Icon(Icons.lock_outlined),
+            label: Text(l.lock),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: cs.error,
+              side: BorderSide(color: cs.error),
+            ),
+          ),
         ),
-      ),
+        if (canRestore) ...[
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _unlocking ? null : () => _unlock(today),
+              icon: _unlocking ? _spinner() : const Icon(Icons.restore),
+              label: Text(l.restoreTime),
+              style: green,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildMoreSettings(BuildContext context, Profile profile) {
+    final l = AppLocalizations.of(context);
+    final divider =
+        Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant);
+    return CollapsibleCard(
+      icon: Icons.tune,
+      title: l.moreSettings,
+      summary: l.moreSettingsDesc,
+      children: [
+        // the sections are Cards elsewhere; flat here, split by dividers
+        Theme(
+          data: Theme.of(context).copyWith(
+            cardTheme: const CardThemeData(
+              elevation: 0,
+              margin: EdgeInsets.zero,
+              color: Colors.transparent,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildLockBehaviorCard(context, profile),
+              divider,
+              _buildLanguageCard(context, profile),
+              divider,
+              _buildLinkedUsersCard(context, profile),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -742,6 +810,7 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       'de': 'Deutsch',
       'pt': 'Português',
       'pl': 'Polski',
+      'hu': 'Magyar',
     };
     String selected = profile.language;
     return Card(

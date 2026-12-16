@@ -96,7 +96,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(dashboardProvider),
+        onRefresh: () async {
+          ref.invalidate(dashboardProvider);
+          ref.invalidate(appRequestsProvider);
+        },
         child: dashAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(
@@ -126,6 +129,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       child: _PendingAgentsBanner(count: pendingAgents),
                     ),
                   ),
+                const SliverToBoxAdapter(child: _AppRequestsBanner()),
                 if (profiles.isEmpty)
                   SliverFillRemaining(
                     child: Center(child: Text(l.noProfilesYet)),
@@ -170,6 +174,77 @@ class _PendingAgentsBanner extends StatelessWidget {
           style: TextStyle(color: cs.onTertiaryContainer),
         ),
         trailing: Icon(Icons.chevron_right, color: cs.tertiary),
+      ),
+    );
+  }
+}
+
+/// New apps blocked on a child's computer, answered right here (as on the web
+/// dashboard). Shown only while there are some; servers without apps send none.
+class _AppRequestsBanner extends ConsumerWidget {
+  const _AppRequestsBanner();
+
+  Future<void> _decide(BuildContext context, WidgetRef ref, AppRequest r, bool approve) async {
+    try {
+      await ref.read(apiClientProvider).post(
+        '/profiles/${r.profileId}/app-approvals/decision',
+        {'app_id': r.appId, 'approve': approve},
+      );
+      ref.invalidate(appRequestsProvider);
+      ref.invalidate(appsBoardProvider(r.profileId));
+      ref.invalidate(appApprovalsProvider(r.profileId));
+    } on UnauthorizedException {
+      ref.read(authProvider.notifier).relogin();
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final requests = ref.watch(appRequestsProvider).valueOrNull ?? const [];
+    if (requests.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Card(
+        color: cs.tertiaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Icon(Icons.new_releases_outlined, color: cs.tertiary),
+                const SizedBox(width: 8),
+                Text(l.newAppsBlocked(requests.length),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600, color: cs.onTertiaryContainer)),
+              ]),
+              const SizedBox(height: 4),
+              for (final r in requests)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(l.childTriedApp(r.profileName, r.name),
+                          style: TextStyle(color: cs.onTertiaryContainer)),
+                    ),
+                    TextButton(
+                      onPressed: () => _decide(context, ref, r, false),
+                      child: Text(l.keepBlocked),
+                    ),
+                    FilledButton(
+                      onPressed: () => _decide(context, ref, r, true),
+                      child: Text(l.allow),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

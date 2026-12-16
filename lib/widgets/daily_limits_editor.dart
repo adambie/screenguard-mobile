@@ -2,15 +2,22 @@ import 'package:flutter/material.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../utils.dart';
+import 'collapsible_card.dart';
 
 class DailyLimitsEditor extends StatefulWidget {
   final List<DailyLimit> initialLimits;
   final Future<void> Function(List<DailyLimit>) onSave;
+  /// False: plain content without the folding card (e.g. inside a sheet).
+  final bool collapsible;
+  /// Replaces the screen-time description (e.g. for an app group).
+  final String? description;
 
   const DailyLimitsEditor({
     super.key,
     required this.initialLimits,
     required this.onSave,
+    this.collapsible = true,
+    this.description,
   });
 
   @override
@@ -57,43 +64,52 @@ class _DailyLimitsEditorState extends State<DailyLimitsEditor> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.dailyLimits, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              l.dailyLimitsDesc,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
-            ...List.generate(7, (i) => _DayRow(
-              day: i,
-              minutes: _minutes[i],
-              onAdjust: (d) => _adjust(i, d),
-              onBlock: () => _block(i),
-              onClear: () => _clear(i),
-            )),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(l.saveLimits),
-              ),
-            ),
-          ],
+    final summary = summarizeWeek([
+      for (final m in _minutes)
+        m == null ? null : (m == 0 ? l.blocked : formatMinutes(m)),
+    ], l.dayShort);
+    final children = <Widget>[
+        Text(
+          widget.description ?? l.dailyLimitsDesc,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
         ),
-      ),
+        const SizedBox(height: 16),
+        ...List.generate(
+          7,
+          (i) => _DayRow(
+            day: i,
+            minutes: _minutes[i],
+            onAdjust: (d) => _adjust(i, d),
+            onBlock: () => _block(i),
+            onClear: () => _clear(i),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l.saveLimits),
+          ),
+        ),
+    ];
+    if (!widget.collapsible) {
+      return Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: children);
+    }
+    return CollapsibleCard(
+      icon: Icons.hourglass_bottom,
+      title: l.dailyLimits,
+      summary: summary.isEmpty ? l.noLimit : summary,
+      children: children,
     );
   }
 }
@@ -141,10 +157,9 @@ class _DayRow extends StatelessWidget {
             width: 40,
             child: Text(
               l.dayShort(day),
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           Expanded(

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'api_client.dart';
 import 'auth_provider.dart';
 import 'models.dart';
 
@@ -70,5 +71,37 @@ final blockedDomainsProvider =
       await client.get('/profiles/$profileId/blocked-domains') as Map<String, dynamic>;
   return ((data['blocked_domains'] as List?) ?? [])
       .map((d) => BlockedDomain.fromJson(d as Map<String, dynamic>))
+      .toList();
+});
+
+/// Servers before the apps feature (#27) answer 404: the app then hides apps.
+Future<Map<String, dynamic>?> _getOrNull(ApiClient client, String path) async {
+  try {
+    return await client.get(path) as Map<String, dynamic>;
+  } on ApiException catch (e) {
+    if (e.statusCode == 404) return null;
+    rethrow;
+  }
+}
+
+final appsBoardProvider =
+    FutureProvider.autoDispose.family<AppsBoard?, String>((ref, profileId) async {
+  final data =
+      await _getOrNull(ref.watch(apiClientProvider), '/profiles/$profileId/apps');
+  return data == null ? null : AppsBoard.fromJson(data);
+});
+
+final appApprovalsProvider =
+    FutureProvider.autoDispose.family<AppApprovals?, String>((ref, profileId) async {
+  final data = await _getOrNull(
+      ref.watch(apiClientProvider), '/profiles/$profileId/app-approvals');
+  return data == null ? null : AppApprovals.fromJson(data);
+});
+
+final appRequestsProvider =
+    FutureProvider.autoDispose<List<AppRequest>>((ref) async {
+  final data = await _getOrNull(ref.watch(apiClientProvider), '/app-requests');
+  return ((data?['requests'] as List?) ?? const [])
+      .map((r) => AppRequest.fromJson(r as Map<String, dynamic>))
       .toList();
 });

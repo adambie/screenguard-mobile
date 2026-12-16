@@ -4,7 +4,11 @@ import 'package:http/http.dart' as http;
 class ApiException implements Exception {
   final int statusCode;
   final String message;
-  const ApiException(this.statusCode, this.message);
+  /// The server's JSON error body, when it sent one (e.g. `code`, `attempts_left`).
+  final Map<String, dynamic>? body;
+  const ApiException(this.statusCode, this.message, [this.body]);
+  /// Machine-readable error code from the body, if any.
+  String? get code => body?['code'] as String?;
   @override
   String toString() => message;
 }
@@ -67,12 +71,13 @@ class ApiClient {
       return jsonDecode(res.body);
     }
     String message = 'Request failed (${res.statusCode})';
+    Map<String, dynamic>? body;
     try {
-      final body = jsonDecode(res.body) as Map;
+      body = Map<String, dynamic>.from(jsonDecode(res.body) as Map);
       message = (body['error'] as String?) ?? message;
     } catch (_) {}
     if (res.statusCode == 401) throw const UnauthorizedException();
-    throw ApiException(res.statusCode, message);
+    throw ApiException(res.statusCode, message, body);
   }
 }
 

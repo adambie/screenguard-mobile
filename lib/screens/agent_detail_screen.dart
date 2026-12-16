@@ -44,15 +44,51 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
     ref.invalidate(agentsProvider);
   }
 
-  Future<void> _accept() async {
+  final _codeCtrl = TextEditingController();
+  bool _accepting = false;
+
+  @override
+  void dispose() {
+    _codeCtrl.dispose();
+    super.dispose();
+  }
+
+  /// Servers since Oct 2026 require the code shown on the computer; older ones
+  /// ignore the body, and sent the code themselves (prefilled below).
+  Future<void> _accept(Agent agent) async {
+    final l = AppLocalizations.of(context);
+    final code = _codeCtrl.text.trim().isNotEmpty
+        ? _codeCtrl.text.trim()
+        : (agent.pairingCode ?? '');
+    if (code.isEmpty) {
+      _snack(l.enterPairingCode, error: true);
+      return;
+    }
+    setState(() => _accepting = true);
     try {
-      await ref.read(apiClientProvider).post('/agents/${widget.agentId}/accept');
+      await ref
+          .read(apiClientProvider)
+          .post('/agents/${widget.agentId}/accept', {'pairing_code': code});
+      _codeCtrl.clear();
       _refresh();
-      if (mounted) _snack(AppLocalizations.of(context).deviceAccepted);
+      if (mounted) _snack(l.deviceAccepted);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
     } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+      if (!mounted) return;
+      if (e.code == 'wrong_code') {
+        final left = (e.body?['attempts_left'] as int?) ?? 0;
+        _snack(left > 0 ? l.wrongPairingCode(left) : l.pairingCodeExpired,
+            error: true);
+        if (left == 0) _refresh();
+      } else if (e.code == 'not_waiting') {
+        _snack(l.deviceNotWaiting, error: true);
+        _refresh();
+      } else {
+        _snack(e.message, error: true);
+      }
+    } finally {
+      if (mounted) setState(() => _accepting = false);
     }
   }
 
@@ -228,15 +264,12 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
             data: (agent) => PopupMenuButton<String>(
               onSelected: (v) {
                 if (v == 'rename') _rename(agent.name);
-                if (v == 'update') _update(agent);
                 if (v == 'delete') _delete();
                 if (v == 'undo') _undoDelete();
                 if (v == 'force') _forceDelete();
               },
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'rename', child: Text(l.rename)),
-                if (agent.upgradeable && agent.online)
-                  PopupMenuItem(value: 'update', child: Text(l.updateAgent)),
                 if (agent.status == 'pending_delete')
                   PopupMenuItem(value: 'undo', child: Text(l.undoDeletion)),
                 if (agent.status == 'pending_delete')
@@ -329,6 +362,7 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
             _InfoRow(l.timezone, agent.timezone),
             if (agent.agentVersion != null)
               _InfoRow(l.agentVersion, agent.agentVersion!),
+            if (agent.upgradeable) _buildUpdateBanner(context, agent),
             _InfoRow(l.lastSeen, agent.online ? l.now : l.timeAgo(agent.lastSeenAt)),
             _InfoRow(l.machineId, agent.machineId),
             if (agent.machineId.isNotEmpty)
@@ -356,9 +390,45 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
     );
   }
 
+  /// Newer agent available: one tap to update. The server only reaches online
+  /// agents (503 otherwise), so offline shows why instead of failing.
+  Widget _buildUpdateBanner(BuildContext context, Agent agent) {
+    final l = AppLocalizations.of(context);
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: Colors.amber.shade100,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.system_update_alt, color: Colors.amber.shade900, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              agent.online ? l.updateAvailableLong : l.updateNeedsOnline,
+              style: TextStyle(color: Colors.amber.shade900, fontSize: 13),
+            ),
+          ),
+          // offline: the text says why; a greyed button is unreadable on amber
+          if (agent.online) ...[
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () => _update(agent),
+              child: Text(l.updateNow),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildPendingCard(BuildContext context, Agent agent) {
     final l = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
+    // Old servers don't report it: assume waiting and let the server decide.
+    final waiting = agent.pairingRequested ?? true;
     return Card(
       color: cs.tertiaryContainer,
       child: Padding(
@@ -378,6 +448,7 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
             ),
             const SizedBox(height: 12),
             if (agent.pairingCode != null) ...[
+              // Server older than the pairing-code check: it shows the code.
               Text(l.pairingCode,
                   style: TextStyle(color: cs.onTertiaryContainer, fontSize: 12)),
               const SizedBox(height: 4),
@@ -392,12 +463,41 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+            ] else if (waiting) ...[
+              Text(l.enterPairingCodeHint,
+                  style: TextStyle(color: cs.onTertiaryContainer)),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _codeCtrl,
+                textCapitalization: TextCapitalization.characters,
+                autocorrect: false,
+                enableSuggestions: false,
+                style: const TextStyle(
+                    fontFamily: 'monospace', fontSize: 22, letterSpacing: 4),
+                decoration: InputDecoration(
+                  labelText: l.pairingCode,
+                  border: const OutlineInputBorder(),
+                  filled: true,
+                  fillColor: cs.surface,
+                ),
+                onSubmitted: (_) => _accept(agent),
+              ),
+              const SizedBox(height: 12),
+            ] else ...[
+              Text(l.deviceNotWaiting,
+                  style: TextStyle(color: cs.onTertiaryContainer)),
+              const SizedBox(height: 12),
             ],
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _accept,
-                icon: const Icon(Icons.check),
+                onPressed: waiting && !_accepting ? () => _accept(agent) : null,
+                icon: _accepting
+                    ? const SizedBox(
+                        height: 14,
+                        width: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.check),
                 label: Text(l.acceptDevice),
               ),
             ),

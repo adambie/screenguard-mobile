@@ -47,3 +47,40 @@ Color profileColor(String name) {
   ];
   return colors[name.hashCode.abs() % colors.length];
 }
+
+/// One-line summary of a per-weekday setting: consecutive days with the same
+/// label merge, e.g. "Mon–Fri 2h · Sat–Sun 3h". Days whose label is null are
+/// left out. [labels] is indexed by day_of_week (0 = Monday).
+String summarizeWeek(List<String?> labels, String Function(int) dayShort) {
+  final parts = <String>[];
+  var i = 0;
+  while (i < 7) {
+    final label = labels[i];
+    var j = i;
+    while (j + 1 < 7 && labels[j + 1] == label) {
+      j++;
+    }
+    if (label != null) {
+      final days = i == j ? dayShort(i) : '${dayShort(i)}–${dayShort(j)}';
+      parts.add('$days $label');
+    }
+    i = j + 1;
+  }
+  return parts.join(' · ');
+}
+
+final _domainRe = RegExp(
+    r'^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$');
+
+/// What a parent types or pastes → a bare domain, like the web UI does:
+/// 'https://www.TikTok.com/@x' → 'tiktok.com'. Subdomains are blocked with it,
+/// so 'www.' adds nothing. Null if it isn't a domain.
+String? cleanDomain(String text) {
+  var d = text.trim().toLowerCase();
+  d = d.replaceFirst(RegExp(r'^[a-z][a-z0-9+.-]*://'), '');
+  d = d.split(RegExp(r'[/?#]')).first;
+  d = d.split('@').last.split(':').first;
+  d = d.replaceAll(RegExp(r'^\.+|\.+$'), '');
+  if (d.startsWith('www.')) d = d.substring(4);
+  return _domainRe.hasMatch(d) ? d : null;
+}

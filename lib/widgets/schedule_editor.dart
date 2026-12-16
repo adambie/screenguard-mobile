@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../l10n.dart';
-import '../models.dart';
 import '../utils.dart';
+import 'collapsible_card.dart';
+import '../models.dart';
 
 class ScheduleEditor extends StatefulWidget {
   final List<Schedule> initialSchedules;
@@ -29,17 +30,32 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
 
   void _delete(int index) => setState(() => _schedules.removeAt(index));
 
-  void _update(int index, Schedule s) =>
-      setState(() => _schedules[index] = s);
+  /// Adds [added] (one window per chosen day), replacing the window at
+  /// [replacing] if editing. Identical windows on the same day are kept once.
+  void _merge(List<Schedule> added, {int? replacing}) {
+    setState(() {
+      if (replacing != null) _schedules.removeAt(replacing);
+      for (final s in added) {
+        final dup = _schedules.any((x) =>
+            x.dayOfWeek == s.dayOfWeek &&
+            x.startTime == s.startTime &&
+            x.endTime == s.endTime);
+        if (!dup) _schedules.add(s);
+      }
+      _schedules.sort((a, b) => a.dayOfWeek != b.dayOfWeek
+          ? a.dayOfWeek.compareTo(b.dayOfWeek)
+          : a.startTime.compareTo(b.startTime));
+    });
+  }
 
   Future<void> _addNew() async {
     final result = await _showScheduleDialog(context, null);
-    if (result != null) setState(() => _schedules.add(result));
+    if (result != null) _merge(result);
   }
 
   Future<void> _edit(int index) async {
     final result = await _showScheduleDialog(context, _schedules[index]);
-    if (result != null) _update(index, result);
+    if (result != null) _merge(result, replacing: index);
   }
 
   Future<void> _save() async {
@@ -52,78 +68,88 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.timeWindows, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              l.timeWindowsDesc,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: 12),
-            if (_schedules.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  l.noWindows,
-                  style: TextStyle(color: cs.onSurfaceVariant),
-                ),
-              )
-            else
-              ...List.generate(_schedules.length, (i) {
-                final s = _schedules[i];
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Chip(label: Text(l.dayShort(s.dayOfWeek))),
-                  title: Text('${s.startTime} – ${s.endTime}'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined),
-                        onPressed: () => _edit(i),
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.delete_outline, color: cs.error),
-                        onPressed: () => _delete(i),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _addNew,
-              icon: const Icon(Icons.add),
-              label: Text(l.addWindow),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(l.saveWindows),
-              ),
-            ),
-          ],
+    final perDay = List<String?>.generate(7, (d) {
+      final w = _schedules.where((s) => s.dayOfWeek == d).toList()
+        ..sort((a, b) => a.startTime.compareTo(b.startTime));
+      return w.isEmpty
+          ? null
+          : w.map((s) => '${s.startTime}–${s.endTime}').join(', ');
+    });
+    final summary = summarizeWeek(perDay, l.dayShort);
+    return CollapsibleCard(
+      icon: Icons.schedule,
+      title: l.timeWindows,
+      summary: summary.isEmpty ? l.noWindows : summary,
+      children: [
+        Text(
+          l.timeWindowsDesc,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
         ),
-      ),
+        const SizedBox(height: 12),
+        if (_schedules.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              l.noWindows,
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
+          )
+        else
+          ...List.generate(_schedules.length, (i) {
+            final s = _schedules[i];
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Chip(label: Text(l.dayShort(s.dayOfWeek))),
+              title: Text('${s.startTime} – ${s.endTime}'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _edit(i),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.delete_outline, color: cs.error),
+                    onPressed: () => _delete(i),
+                  ),
+                ],
+              ),
+            );
+          }),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _addNew,
+          icon: const Icon(Icons.add),
+          label: Text(l.addWindow),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l.saveWindows),
+          ),
+        ),
+      ],
     );
   }
 }
 
-Future<Schedule?> _showScheduleDialog(BuildContext context, Schedule? existing) async {
-  int selectedDay = existing?.dayOfWeek ?? 0;
+/// Add or edit a window. Several days can be chosen at once (with Mon–Fri,
+/// Sat–Sun and Every day shortcuts); returns one window per chosen day.
+Future<List<Schedule>?> _showScheduleDialog(
+  BuildContext context,
+  Schedule? existing,
+) async {
+  final days = <int>{existing?.dayOfWeek ?? 0};
   TimeOfDay startTime = existing != null
       ? stringToTimeOfDay(existing.startTime)
       : const TimeOfDay(hour: 8, minute: 0);
@@ -131,7 +157,7 @@ Future<Schedule?> _showScheduleDialog(BuildContext context, Schedule? existing) 
       ? stringToTimeOfDay(existing.endTime)
       : const TimeOfDay(hour: 20, minute: 0);
 
-  return showDialog<Schedule>(
+  return showDialog<List<Schedule>>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setStateDialog) {
@@ -141,17 +167,44 @@ Future<Schedule?> _showScheduleDialog(BuildContext context, Schedule? existing) 
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              DropdownButtonFormField<int>(
-                initialValue: selectedDay,
-                decoration: InputDecoration(
-                  labelText: l.dayLabel,
-                  border: const OutlineInputBorder(),
-                ),
-                items: List.generate(
-                  7,
-                  (i) => DropdownMenuItem(value: i, child: Text(l.dayFull(i))),
-                ),
-                onChanged: (v) => setStateDialog(() => selectedDay = v!),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(l.daysLabel,
+                    style: Theme.of(ctx).textTheme.bodySmall),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final (label, set) in [
+                    ('${l.dayShort(0)}–${l.dayShort(4)}', {0, 1, 2, 3, 4}),
+                    ('${l.dayShort(5)}–${l.dayShort(6)}', {5, 6}),
+                    (l.everyDay, {0, 1, 2, 3, 4, 5, 6}),
+                  ])
+                    ActionChip(
+                      label: Text(label),
+                      onPressed: () => setStateDialog(() => days
+                        ..clear()
+                        ..addAll(set)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (var d = 0; d < 7; d++)
+                    FilterChip(
+                      label: Text(l.dayShort(d)),
+                      showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      selected: days.contains(d),
+                      onSelected: (on) => setStateDialog(
+                          () => on ? days.add(d) : days.remove(d)),
+                    ),
+                ],
               ),
               const SizedBox(height: 16),
               Row(
@@ -165,8 +218,9 @@ Future<Schedule?> _showScheduleDialog(BuildContext context, Schedule? existing) 
                           context: ctx,
                           initialTime: startTime,
                           builder: (context, child) => MediaQuery(
-                            data: MediaQuery.of(context)
-                                .copyWith(alwaysUse24HourFormat: true),
+                            data: MediaQuery.of(
+                              context,
+                            ).copyWith(alwaysUse24HourFormat: true),
                             child: child!,
                           ),
                         );
@@ -184,8 +238,9 @@ Future<Schedule?> _showScheduleDialog(BuildContext context, Schedule? existing) 
                           context: ctx,
                           initialTime: endTime,
                           builder: (context, child) => MediaQuery(
-                            data: MediaQuery.of(context)
-                                .copyWith(alwaysUse24HourFormat: true),
+                            data: MediaQuery.of(
+                              context,
+                            ).copyWith(alwaysUse24HourFormat: true),
                             child: child!,
                           ),
                         );
@@ -198,17 +253,23 @@ Future<Schedule?> _showScheduleDialog(BuildContext context, Schedule? existing) 
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l.cancel),
+            ),
             FilledButton(
-              onPressed: () => Navigator.pop(
-                ctx,
-                Schedule(
-                  id: existing?.id,
-                  dayOfWeek: selectedDay,
-                  startTime: timeOfDayToString(startTime),
-                  endTime: timeOfDayToString(endTime),
-                ),
-              ),
+              onPressed: days.isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, [
+                        for (final d in days.toList()..sort())
+                          Schedule(
+                            // the edited window keeps its id on its own day
+                            id: d == existing?.dayOfWeek ? existing?.id : null,
+                            dayOfWeek: d,
+                            startTime: timeOfDayToString(startTime),
+                            endTime: timeOfDayToString(endTime),
+                          ),
+                      ]),
               child: Text(l.save),
             ),
           ],
@@ -223,7 +284,11 @@ class _TimeTile extends StatelessWidget {
   final TimeOfDay time;
   final VoidCallback onTap;
 
-  const _TimeTile({required this.label, required this.time, required this.onTap});
+  const _TimeTile({
+    required this.label,
+    required this.time,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -239,11 +304,12 @@ class _TimeTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             Text(
               timeOfDayToString(time),
               style: Theme.of(context).textTheme.titleMedium,

@@ -187,6 +187,12 @@ class TodayStatus {
   final int adjustmentsMinutes;
   final int remainingMinutes;
   final String enforce;
+  /// The server knows the parent lock (#28): it always sends `parent_lock`,
+  /// null when not locked. Older servers omit the key.
+  final bool parentLockSupported;
+  final bool parentLocked;
+  /// Unix time the parent lock ends (midnight), null = until unlocked.
+  final int? parentLockUntil;
 
   const TodayStatus({
     required this.date,
@@ -195,6 +201,9 @@ class TodayStatus {
     required this.adjustmentsMinutes,
     required this.remainingMinutes,
     required this.enforce,
+    this.parentLockSupported = false,
+    this.parentLocked = false,
+    this.parentLockUntil,
   });
 
   factory TodayStatus.fromJson(Map<String, dynamic> j) => TodayStatus(
@@ -204,6 +213,9 @@ class TodayStatus {
         adjustmentsMinutes: (j['adjustments_minutes'] as int?) ?? 0,
         remainingMinutes: (j['remaining_minutes'] as int?) ?? 0,
         enforce: (j['enforce'] as String?) ?? 'allow',
+        parentLockSupported: j.containsKey('parent_lock'),
+        parentLocked: j['parent_lock'] != null,
+        parentLockUntil: (j['parent_lock'] as Map?)?['until'] as int?,
       );
 }
 
@@ -266,7 +278,10 @@ class Agent {
   final int? lastSeenAt;
   final String? agentVersion;
   final int userCount;
+  /// Only servers before the pairing-code check (Oct 2026) send the code itself.
   final String? pairingCode;
+  /// Connected and waiting for approval; null on servers that predate the field.
+  final bool? pairingRequested;
   final bool upgradeable;
   final bool? webFilterAvailable;
 
@@ -282,6 +297,7 @@ class Agent {
     this.agentVersion,
     required this.userCount,
     this.pairingCode,
+    this.pairingRequested,
     this.upgradeable = false,
     this.webFilterAvailable,
   });
@@ -298,6 +314,7 @@ class Agent {
         agentVersion: j['agent_version'] as String?,
         userCount: (j['user_count'] as int?) ?? 0,
         pairingCode: j['pairing_code'] as String?,
+        pairingRequested: j['pairing_requested'] as bool?,
         upgradeable: (j['upgradeable'] as bool?) ?? false,
         webFilterAvailable: j['web_filter_available'] as bool?,
       );
@@ -316,5 +333,172 @@ class BlockedDomain {
         id: j['id'] as String,
         domain: j['domain'] as String,
         enabled: (j['enabled'] as bool?) ?? false,
+      );
+}
+
+// ── Apps (#27): per-child apps board, groups with limits, new-app approval ──
+
+/// An app the child has used, with the group that holds it (null = no group,
+/// i.e. allowed without limits).
+class AppEntry {
+  final String appId;
+  final String name;
+  final List<String> categories;
+  final String? groupId;
+  final int todaySeconds;
+
+  const AppEntry({
+    required this.appId,
+    required this.name,
+    this.categories = const [],
+    this.groupId,
+    this.todaySeconds = 0,
+  });
+
+  factory AppEntry.fromJson(Map<String, dynamic> j) => AppEntry(
+        appId: j['app_id'] as String,
+        name: (j['name'] as String?) ?? (j['app_id'] as String),
+        categories: List<String>.from((j['categories'] as List?) ?? const []),
+        groupId: j['group'] as String?,
+        todaySeconds: (j['today_seconds'] as int?) ?? 0,
+      );
+
+  /// Toolkit/desktop categories that say nothing about what an app is for.
+  static const _generic = {
+    'GTK', 'GNOME', 'Qt', 'KDE', 'XFCE', 'X-GNOME-Utilities', 'X-XFCE',
+    'Application', 'Utility', 'System', 'Settings',
+  };
+
+  /// Second line under the name: where it comes from, or what it is.
+  String get subtitle {
+    const sources = {
+      'flatpak': 'Flatpak', 'snap': 'Snap', 'steam': 'Steam', 'wine': 'Windows (Wine)',
+    };
+    final source = sources[appId.split(':').first];
+    if (source != null) return source;
+    return categories.firstWhere((c) => !_generic.contains(c), orElse: () => '');
+  }
+}
+
+class AppGroup {
+  final String id;
+  final String name;
+  /// `games`, `browsers` or `blocked` for the predefined groups.
+  final String? builtin;
+  final List<DailyLimit> limits;
+  final int adjustmentToday;
+  final int todaySeconds;
+
+  const AppGroup({
+    required this.id,
+    required this.name,
+    this.builtin,
+    this.limits = const [],
+    this.adjustmentToday = 0,
+    this.todaySeconds = 0,
+  });
+
+  factory AppGroup.fromJson(Map<String, dynamic> j) => AppGroup(
+        id: j['id'] as String,
+        name: (j['name'] as String?) ?? '',
+        builtin: j['builtin'] as String?,
+        limits: ((j['limits'] as List?) ?? const [])
+            .map((l) => DailyLimit.fromJson(l as Map<String, dynamic>))
+            .toList(),
+        adjustmentToday: (j['adjustment_today'] as int?) ?? 0,
+        todaySeconds: (j['today_seconds'] as int?) ?? 0,
+      );
+
+  /// Always blocked: the server refuses limits, extra time and deletion.
+  bool get isBlocked => builtin == 'blocked';
+
+  /// Allowed minutes on [weekday] (0 = Monday), null = no limit that day.
+  int? limitOn(int weekday) {
+    for (final l in limits) {
+      if (l.dayOfWeek == weekday) return l.allowedMinutes;
+    }
+    return null;
+  }
+}
+
+class AppsBoard {
+  final String today;
+  final int weekday;
+  final List<AppEntry> apps;
+  final List<AppGroup> groups;
+
+  const AppsBoard({
+    required this.today,
+    required this.weekday,
+    required this.apps,
+    required this.groups,
+  });
+
+  factory AppsBoard.fromJson(Map<String, dynamic> j) => AppsBoard(
+        today: (j['today'] as String?) ?? '',
+        weekday: (j['weekday'] as int?) ?? 0,
+        apps: ((j['apps'] as List?) ?? const [])
+            .map((a) => AppEntry.fromJson(a as Map<String, dynamic>))
+            .toList()
+          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+        groups: ((j['groups'] as List?) ?? const [])
+            .map((g) => AppGroup.fromJson(g as Map<String, dynamic>))
+            .toList(),
+      );
+
+  AppGroup? get blockedGroup {
+    for (final g in groups) {
+      if (g.isBlocked) return g;
+    }
+    return null;
+  }
+
+  List<AppEntry> appsIn(String? groupId) =>
+      apps.where((a) => a.groupId == groupId).toList();
+
+  AppEntry? app(String appId) {
+    for (final a in apps) {
+      if (a.appId == appId) return a;
+    }
+    return null;
+  }
+}
+
+class AppApprovals {
+  /// "Block new apps" is on.
+  final bool enabled;
+  /// Apps blocked as new that the parents haven't looked at yet.
+  final Set<String> pending;
+
+  const AppApprovals({required this.enabled, this.pending = const {}});
+
+  factory AppApprovals.fromJson(Map<String, dynamic> j) => AppApprovals(
+        enabled: (j['enabled'] as bool?) ?? false,
+        pending: {
+          for (final a in (j['apps'] as List?) ?? const [])
+            if ((a as Map)['status'] == 'pending') a['app_id'] as String
+        },
+      );
+}
+
+/// A new app blocked on some child's computer, waiting for the parents.
+class AppRequest {
+  final String profileId;
+  final String profileName;
+  final String appId;
+  final String name;
+
+  const AppRequest({
+    required this.profileId,
+    required this.profileName,
+    required this.appId,
+    required this.name,
+  });
+
+  factory AppRequest.fromJson(Map<String, dynamic> j) => AppRequest(
+        profileId: j['profile_id'] as String,
+        profileName: (j['profile_name'] as String?) ?? '',
+        appId: j['app_id'] as String,
+        name: (j['name'] as String?) ?? (j['app_id'] as String),
       );
 }
