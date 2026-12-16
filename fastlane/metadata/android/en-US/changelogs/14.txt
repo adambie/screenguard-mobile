@@ -1,0 +1,3 @@
+Releases are now signed with a permanent key, so future updates install over this version.
+
+Updating from 0.0.13 or older: uninstall the old app first, then install this one and sign in again (one time only).

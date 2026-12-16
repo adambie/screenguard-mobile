@@ -30,6 +30,26 @@ jobs:
       - name: Flutter pub get
         run: flutter pub get
 
+      # Permanent release key (identity of the app for every installed copy:
+      # never rotate it). Refuse to release without it, rather than silently
+      # shipping a debug-signed APK that can't update the previous one.
+      - name: Release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Release signing secrets are missing"; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > android/key.properties
+
       - name: Build APK
         run: |
           VERSION=${GITHUB_REF_NAME#v}
@@ -41,6 +61,13 @@ jobs:
           mkdir -p dist
           mv build/app/outputs/flutter-apk/app-release.apk \
              dist/screenguard-android-${VERSION}.apk
+          # Fail if the APK somehow still carries the debug certificate.
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          CERTS=$($APKSIGNER verify --print-certs dist/screenguard-android-${VERSION}.apk)
+          echo "$CERTS"
+          if echo "$CERTS" | grep -q "CN=Android Debug"; then
+            echo "::error::APK is debug-signed"; exit 1
+          fi
 
       - uses: softprops/action-gh-release@v2
         with:

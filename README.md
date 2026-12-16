@@ -9,6 +9,8 @@ required: the app talks directly to your ScreenGuard server on the local network
 
 Grab `screenguard-android-<version>.apk` from the [latest release](https://github.com/adambie/screenguard-mobile/releases/latest) and sideload it (enable *Install unknown apps* in Android settings first).
 
+**Updating from 0.0.13 or older:** uninstall the old app first, then install the new APK and sign in again. Releases up to 0.0.13 were each signed with a different temporary key, so Android refuses to install over them. From 0.0.14 on, releases share one permanent key and install over each other.
+
 ## Features
 
 - **Today at a glance**: time left, ±15 min with a tap (tap the amount to set any time),
@@ -53,7 +55,7 @@ Rarely changed settings stay folded, so the everyday actions fit on one screen.
 
 ```bash
 flutter pub get
-flutter build apk --release --dart-define=APP_VERSION=0.0.13
+flutter build apk --release --dart-define=APP_VERSION=0.0.14
 ```
 
 The APK will be at `build/app/outputs/flutter-apk/app-release.apk`.

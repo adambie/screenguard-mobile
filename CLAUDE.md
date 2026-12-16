@@ -137,7 +137,7 @@ Redoing a release: `gh run rerun <id>`, or delete + re-push the tag
 (`git push origin :refs/tags/v0.0.10`, then re-tag). `action-gh-release@v2` updates an
 existing release rather than failing, so a re-run replaces the asset in place.
 
-Current state: tag `v0.0.13` (Dec 2026).
+Current state: tag `v0.0.14` (Dec 2026).
 
 ## F-Droid
 
@@ -168,12 +168,15 @@ three ABIs' Flutter engine).
 
 ## Constraints to respect
 
-- **Release APKs are signed with the Android *debug* key.** `build.gradle.kts:31-33`
-  uses `signingConfigs.getByName("debug")`; no keystore, no `key.properties`, no signing
-  secrets in the workflow. The debug keystore is auto-generated on the runner, so
-  signatures are not guaranteed stable between releases — a user may have to uninstall
-  before sideloading the next APK. Fixing this means a real keystore in repo secrets;
-  don't do it unsolicited, but flag it if release/distribution comes up.
+- **Release APKs are signed with a permanent release key** (from v0.0.14). `release.yml`
+  writes `android/release.jks` + `android/key.properties` from the repo secrets
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (PKCS12, so
+  key password = store password), and fails the release if they're missing or the APK
+  still carries `CN=Android Debug`. `build.gradle.kts` uses the key only when
+  `key.properties` exists, otherwise debug — so local `flutter run --release` still works.
+  Up to v0.0.13 every release had a different throwaway debug key, so each update needed an
+  uninstall; v0.0.14 needs one last uninstall. **Never rotate or lose the key**: it is the
+  identity of every installed copy, and a new key forces every user to reinstall.
 - **CI verifies nothing before a tag** — no `flutter analyze`, no `flutter test` in the
   workflow, so a compile error surfaces only when a tag is pushed. Check locally instead:
   Flutter 3.47.2 (the CI pin) is installed at `~/sdk/flutter` (not on PATH by default):
