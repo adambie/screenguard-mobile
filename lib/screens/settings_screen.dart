@@ -4,6 +4,7 @@ import '../api_client.dart';
 import '../auth_provider.dart';
 import '../l10n.dart';
 import '../settings_provider.dart';
+import '../update_check.dart';
 
 const _commonTimezones = [
   'UTC',
@@ -140,6 +141,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final themeMode = ref.watch(themeModeProvider);
     final language = ref.watch(languageProvider);
     final showLogs = ref.watch(showLogsProvider);
+    final checkUpdates = ref.watch(updateCheckProvider);
 
     final langOptions = [
       (code: null as String?, name: l.languageAuto),
@@ -204,6 +206,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             value: showLogs,
             onChanged: (v) => ref.read(showLogsProvider.notifier).set(v),
           ),
+          if (updateCheckBuilt)
+            SwitchListTile(
+              title: Text(l.checkUpdates),
+              subtitle: Text(l.checkUpdatesHint,
+                  style: const TextStyle(fontSize: 12)),
+              value: checkUpdates,
+              onChanged: (v) => ref.read(updateCheckProvider.notifier).set(v),
+            ),
           const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),

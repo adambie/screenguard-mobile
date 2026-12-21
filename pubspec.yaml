@@ -41,6 +41,7 @@ dependencies:
   intl: ^0.20.2
   shared_preferences: ^2.3.5
   multicast_dns: ^0.3.2
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

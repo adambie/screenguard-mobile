@@ -55,7 +55,8 @@ Builds:
       # blocks added by AutoUpdateMode stay correct. Feeds the About screen.
       - export APP_VERSION=$(sed -n -E 's/^version: (.*)\+.*/\1/p' pubspec.yaml)
       - '[[ $APP_VERSION ]]'
-      - $$flutter$$/bin/flutter build apk --release --dart-define=APP_VERSION=$APP_VERSION
+      # F-Droid signs with its own key: no update notice pointing at the GitHub APK.
+      - $$flutter$$/bin/flutter build apk --release --dart-define=APP_VERSION=$APP_VERSION --dart-define=UPDATE_CHECK=false
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags

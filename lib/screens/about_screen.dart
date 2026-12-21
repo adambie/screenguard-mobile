@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n.dart';
+import '../update_check.dart';
 import '../widgets/screen_guard_logo.dart';
 
-const _appVersion = String.fromEnvironment('APP_VERSION', defaultValue: 'dev');
+const _appVersion = appVersion;
 const _repoUrl = 'https://github.com/adambie/screenguard';
 const _authorName = 'Adam Bielawny';
 const _authorEmail = 'adam.bielawny@protonmail.com';
 
-class AboutScreen extends StatelessWidget {
+class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    final update = ref.watch(updateProvider).valueOrNull;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
@@ -46,6 +49,17 @@ class AboutScreen extends StatelessWidget {
           _InfoTile(label: l.author, value: '$_authorName · $_authorEmail'),
           const Divider(height: 1),
           _InfoTile(label: l.version, value: _appVersion),
+          if (update != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.system_update, color: cs.primary),
+              title: Text(l.updateAvailableShort(update.version)),
+              subtitle: Text(l.updateDownloadHint),
+              trailing: FilledButton.tonal(
+                onPressed: () => openUpdate(update),
+                child: Text(l.updateDownload),
+              ),
+            ),
           const Divider(height: 1),
           ListTile(
             contentPadding: EdgeInsets.zero,

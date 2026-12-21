@@ -302,6 +302,15 @@ class AppLocalizations {
   String get newGroupName => _t('newGroupName');
   String get groupGames => _t('groupGames');
   String get groupBrowsers => _t('groupBrowsers');
+  String get updateAvailableTitle => _t('updateAvailableTitle');
+  String updateAvailableBody(String version, String current) =>
+      _t('updateAvailableBody').replaceAll('{version}', version).replaceAll('{current}', current);
+  String updateAvailableShort(String version) => _t('updateAvailableShort').replaceAll('{version}', version);
+  String get updateDownload => _t('updateDownload');
+  String get updateDownloadHint => _t('updateDownloadHint');
+  String get updateLater => _t('updateLater');
+  String get checkUpdates => _t('checkUpdates');
+  String get checkUpdatesHint => _t('checkUpdatesHint');
   String get groupTools => _t('groupTools');
   String get groupSystem => _t('groupSystem');
   String get blockNewApps => _t('blockNewApps');
@@ -525,6 +534,14 @@ class AppLocalizations {
     'newGroupName': 'New group',
     'groupGames': 'Games',
     'groupBrowsers': 'Web browsers',
+    'updateAvailableTitle': 'New version available',
+    'updateAvailableBody': 'ScreenGuard {version} is available (you have {current}). Download it, then open the downloaded file and tap Update.',
+    'updateAvailableShort': 'Version {version} is available',
+    'updateDownload': 'Download',
+    'updateDownloadHint': 'Open the downloaded file and tap Update.',
+    'updateLater': 'Later',
+    'checkUpdates': 'Check for updates',
+    'checkUpdatesHint': 'Once a day, asks GitHub whether a new version of this app is out.',
     'groupTools': 'Tools',
     'groupSystem': 'System',
     'blockNewApps': 'Block new apps',
@@ -737,6 +754,14 @@ class AppLocalizations {
     'newGroupName': 'Nowa grupa',
     'groupGames': 'Gry',
     'groupBrowsers': 'Przeglądarki',
+    'updateAvailableTitle': 'Dostępna nowa wersja',
+    'updateAvailableBody': 'Dostępny jest ScreenGuard {version} (masz {current}). Pobierz go, potem otwórz pobrany plik i stuknij Aktualizuj.',
+    'updateAvailableShort': 'Dostępna jest wersja {version}',
+    'updateDownload': 'Pobierz',
+    'updateDownloadHint': 'Otwórz pobrany plik i stuknij Aktualizuj.',
+    'updateLater': 'Później',
+    'checkUpdates': 'Sprawdzaj aktualizacje',
+    'checkUpdatesHint': 'Raz dziennie pyta GitHub, czy jest nowa wersja tej aplikacji.',
     'groupTools': 'Narzędzia',
     'groupSystem': 'System',
     'blockNewApps': 'Blokuj nowe aplikacje',
@@ -946,6 +971,14 @@ class AppLocalizations {
     'newGroupName': 'Grupo nuevo',
     'groupGames': 'Juegos',
     'groupBrowsers': 'Navegadores web',
+    'updateAvailableTitle': 'Nueva versión disponible',
+    'updateAvailableBody': 'ScreenGuard {version} está disponible (tienes {current}). Descárgala, abre el archivo descargado y toca Actualizar.',
+    'updateAvailableShort': 'La versión {version} está disponible',
+    'updateDownload': 'Descargar',
+    'updateDownloadHint': 'Abre el archivo descargado y toca Actualizar.',
+    'updateLater': 'Más tarde',
+    'checkUpdates': 'Buscar actualizaciones',
+    'checkUpdatesHint': 'Una vez al día pregunta a GitHub si hay una nueva versión de esta app.',
     'groupTools': 'Herramientas',
     'groupSystem': 'Sistema',
     'blockNewApps': 'Bloquear apps nuevas',
@@ -1155,6 +1188,14 @@ class AppLocalizations {
     'newGroupName': 'Nouveau groupe',
     'groupGames': 'Jeux',
     'groupBrowsers': 'Navigateurs web',
+    'updateAvailableTitle': 'Nouvelle version disponible',
+    'updateAvailableBody': 'ScreenGuard {version} est disponible (vous avez {current}). Téléchargez-la, puis ouvrez le fichier téléchargé et appuyez sur Mettre à jour.',
+    'updateAvailableShort': 'La version {version} est disponible',
+    'updateDownload': 'Télécharger',
+    'updateDownloadHint': 'Ouvrez le fichier téléchargé et appuyez sur Mettre à jour.',
+    'updateLater': 'Plus tard',
+    'checkUpdates': 'Rechercher les mises à jour',
+    'checkUpdatesHint': 'Une fois par jour, demande à GitHub si une nouvelle version de cette appli est sortie.',
     'groupTools': 'Outils',
     'groupSystem': 'Système',
     'blockNewApps': 'Bloquer les nouvelles applis',
@@ -1364,6 +1405,14 @@ class AppLocalizations {
     'newGroupName': 'Neue Gruppe',
     'groupGames': 'Spiele',
     'groupBrowsers': 'Webbrowser',
+    'updateAvailableTitle': 'Neue Version verfügbar',
+    'updateAvailableBody': 'ScreenGuard {version} ist verfügbar (du hast {current}). Lade sie herunter, öffne dann die Datei und tippe auf Aktualisieren.',
+    'updateAvailableShort': 'Version {version} ist verfügbar',
+    'updateDownload': 'Herunterladen',
+    'updateDownloadHint': 'Öffne die heruntergeladene Datei und tippe auf Aktualisieren.',
+    'updateLater': 'Später',
+    'checkUpdates': 'Nach Updates suchen',
+    'checkUpdatesHint': 'Fragt einmal am Tag bei GitHub, ob es eine neue Version dieser App gibt.',
     'groupTools': 'Werkzeuge',
     'groupSystem': 'System',
     'blockNewApps': 'Neue Apps sperren',
@@ -1573,6 +1622,14 @@ class AppLocalizations {
     'newGroupName': 'Novo grupo',
     'groupGames': 'Jogos',
     'groupBrowsers': 'Navegadores web',
+    'updateAvailableTitle': 'Nova versão disponível',
+    'updateAvailableBody': 'O ScreenGuard {version} está disponível (você tem {current}). Baixe, abra o arquivo baixado e toque em Atualizar.',
+    'updateAvailableShort': 'A versão {version} está disponível',
+    'updateDownload': 'Baixar',
+    'updateDownloadHint': 'Abra o arquivo baixado e toque em Atualizar.',
+    'updateLater': 'Depois',
+    'checkUpdates': 'Procurar atualizações',
+    'checkUpdatesHint': 'Uma vez por dia, pergunta ao GitHub se há uma nova versão deste app.',
     'groupTools': 'Ferramentas',
     'groupSystem': 'Sistema',
     'blockNewApps': 'Bloquear apps novos',

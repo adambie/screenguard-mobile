@@ -7,6 +7,7 @@ import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/server_setup_screen.dart';
 import 'settings_provider.dart';
+import 'update_check.dart';
 
 void main() {
   runApp(const ProviderScope(child: App()));
@@ -43,7 +44,7 @@ class App extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const AuthGate(),
+      home: const UpdatePrompt(child: AuthGate()),
     );
   }
 }

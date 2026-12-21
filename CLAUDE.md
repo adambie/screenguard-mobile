@@ -139,6 +139,15 @@ existing release rather than failing, so a re-run replaces the asset in place.
 
 Current state: tag `v0.0.15` (Dec 2026).
 
+## Update notice
+
+`lib/update_check.dart`: at most once a day the app asks GitHub for the latest
+`screenguard-mobile` release; if it is newer than `APP_VERSION` a dialog offers it once per
+version (About keeps a Download button). Download opens the APK in the browser
+(`url_launcher`) — no install permission in the app; the parent opens the file and taps
+Update. Settings has an on/off switch. F-Droid builds pass `--dart-define=UPDATE_CHECK=false`
+(their APK is signed with F-Droid's key, so the GitHub one can't update it).
+
 ## F-Droid
 
 Submission is in progress; the app is not listed yet. Two pieces live in this repo:
@@ -188,8 +197,12 @@ three ABIs' Flutter engine).
   Every flutter run rewrites `analysis_options.yaml` (adds an `analyzer: exclude:` block)
   and `pub get` re-resolves `pubspec.lock` (the committed lock predates the 3.47.2 pin, so
   5 SDK-pinned packages move). Restore both before committing unless that's the point.
-  No Android SDK here, so `flutter build apk` doesn't run locally; UI is never seen on a
-  device before release — say so rather than claiming a screen is verified.
+  An Android SDK is at `~/sdk/android` (JDK at `~/sdk/jdk17`, set `ANDROID_HOME`/`JAVA_HOME`),
+  so `flutter build apk` runs locally (debug key, no `key.properties`). The owner's phone
+  (Pixel 8 Pro, `~/sdk/android/platform-tools/adb`) carries the release-signed app, so a local
+  build can't replace it: to try one, change `applicationId` to `cc.screenguard.mobile.preview`
+  for the build only (never commit it), install it side by side, remove it afterwards. The
+  phone runs apps in user 13: pass `--user 13` to `pm clear` / `am start`.
 - `applicationId` / `namespace` is `cc.screenguard.mobile` (renamed from the scaffold
   placeholder `com.parentalcontrol.mobile` before F-Droid submission; the Kotlin source
   lives at `android/app/src/main/kotlin/cc/screenguard/mobile/`). Changing it again breaks

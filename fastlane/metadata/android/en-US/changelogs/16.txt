@@ -1,0 +1,1 @@
+New: the app tells you when a new version is out (at most once a day it asks GitHub) and opens the download in your browser; open the file and tap Update. Switch it off in Settings. About shows the waiting version too.
