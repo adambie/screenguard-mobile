@@ -1,0 +1,1 @@
+Apps: the new Tools and System groups show their names in your language, the "With limits" count only counts apps that really have a limit, and the "Block new apps" hint says that Tools and System apps open without asking.

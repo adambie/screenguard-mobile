@@ -383,7 +383,7 @@ class AppEntry {
 class AppGroup {
   final String id;
   final String name;
-  /// `games`, `browsers` or `blocked` for the predefined groups.
+  /// `games`, `browsers`, `tools`, `system` or `blocked` for the predefined groups.
   final String? builtin;
   final List<DailyLimit> limits;
   final int adjustmentToday;
@@ -411,6 +411,9 @@ class AppGroup {
 
   /// Always blocked: the server refuses limits, extra time and deletion.
   bool get isBlocked => builtin == 'blocked';
+
+  /// Has a daily limit on at least one day (an empty list = no limit).
+  bool get hasLimit => limits.isNotEmpty;
 
   /// Allowed minutes on [weekday] (0 = Monday), null = no limit that day.
   int? limitOn(int weekday) {
@@ -451,6 +454,13 @@ class AppsBoard {
       if (g.isBlocked) return g;
     }
     return null;
+  }
+
+  /// Apps whose group has a limit, the Blocked group aside. Groups without
+  /// one (Tools, System, a Games group left unlimited) don't count.
+  int get limitedCount {
+    final limited = {for (final g in groups) if (g.hasLimit && !g.isBlocked) g.id};
+    return apps.where((a) => limited.contains(a.groupId)).length;
   }
 
   List<AppEntry> appsIn(String? groupId) =>

@@ -21,7 +21,7 @@ class AppsCard extends ConsumerWidget {
 
     final blockedId = board.blockedGroup?.id;
     final blocked = blockedId == null ? 0 : board.appsIn(blockedId).length;
-    final limited = board.apps.where((a) => a.groupId != null && a.groupId != blockedId).length;
+    final limited = board.limitedCount;
     final newCount = approvals?.pending.length ?? 0;
     final parts = [
       l.appsCount(board.apps.length),

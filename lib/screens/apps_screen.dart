@@ -12,11 +12,19 @@ import '../widgets/daily_limits_editor.dart';
 
 /// Translated name for a predefined group the parents haven't renamed.
 String groupLabel(AppLocalizations l, AppGroup g) {
-  const defaults = {'games': 'Games', 'browsers': 'Web browsers', 'blocked': 'Blocked'};
+  const defaults = {
+    'games': 'Games',
+    'browsers': 'Web browsers',
+    'tools': 'Tools',
+    'system': 'System',
+    'blocked': 'Blocked',
+  };
   if (g.builtin != null && defaults[g.builtin] == g.name) {
     return switch (g.builtin) {
       'games' => l.groupGames,
       'browsers' => l.groupBrowsers,
+      'tools' => l.groupTools,
+      'system' => l.groupSystem,
       _ => l.blocked,
     };
   }

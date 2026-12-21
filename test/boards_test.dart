@@ -49,6 +49,27 @@ void main() {
     expect(b.app('flatpak:x')!.subtitle, 'Flatpak');
   });
 
+  test('apps board: only apps in a group with a limit count as limited', () {
+    final b = AppsBoard.fromJson({
+      'apps': [
+        {'app_id': 'steam:440', 'name': 'TF2', 'group': 'g1'},
+        {'app_id': 'desktop:calc', 'name': 'Calculator', 'group': 'gt'},
+        {'app_id': 'desktop:settings', 'name': 'Settings', 'group': 'gs'},
+        {'app_id': 'desktop:clocks', 'name': 'Clocks', 'group': 'gb'},
+        {'app_id': 'desktop:firefox', 'name': 'Firefox', 'group': null},
+      ],
+      'groups': [
+        {'id': 'g1', 'name': 'Games', 'builtin': 'games',
+         'limits': [{'day_of_week': 2, 'allowed_minutes': 60}]},
+        {'id': 'gt', 'name': 'Tools', 'builtin': 'tools', 'limits': []},
+        {'id': 'gs', 'name': 'System', 'builtin': 'system'},
+        {'id': 'gb', 'name': 'Blocked', 'builtin': 'blocked',
+         'limits': [{'day_of_week': 2, 'allowed_minutes': 0}]},
+      ],
+    });
+    expect(b.limitedCount, 1); // TF2; Tools, System and Blocked don't count
+  });
+
   test('approvals: only pending apps count as new', () {
     final a = AppApprovals.fromJson({
       'enabled': true,
