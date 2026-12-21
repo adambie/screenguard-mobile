@@ -137,7 +137,7 @@ Redoing a release: `gh run rerun <id>`, or delete + re-push the tag
 (`git push origin :refs/tags/v0.0.10`, then re-tag). `action-gh-release@v2` updates an
 existing release rather than failing, so a re-run replaces the asset in place.
 
-Current state: tag `v0.0.14` (Dec 2026).
+Current state: tag `v0.0.15` (Dec 2026).
 
 ## F-Droid
 
