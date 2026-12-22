@@ -47,8 +47,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("release")
-                ?: signingConfigs.getByName("debug")
+            // One line on purpose: F-Droid's build deletes every `signingConfig` line to
+            // sign with its own key, and a continuation line left behind breaks the build.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }
