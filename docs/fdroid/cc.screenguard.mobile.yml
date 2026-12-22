@@ -17,10 +17,10 @@ RepoType: git
 Repo: https://github.com/adambie/screenguard-mobile.git
 
 Builds:
-  - versionName: 0.0.17
-    versionCode: 17
-    commit: c4488ac9c978130bdac7c4228fc786ea2da9ed9e
-    output: build/app/outputs/flutter-apk/app-release.apk
+  - versionName: 0.0.18
+    versionCode: 181
+    commit: 780f47f714160b7145a6721cdd3cdb7fd98a3d65
+    output: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
     srclibs:
       - flutter@stable
     rm:
@@ -35,18 +35,78 @@ Builds:
       - git -C $$flutter$$ checkout -f $flutterVersion
       - export PUB_CACHE=$(pwd)/.pub-cache
       - $$flutter$$/bin/flutter config --no-analytics
-      - $$flutter$$/bin/flutter pub get
+      - $$flutter$$/bin/flutter pub get --enforce-lockfile
     scandelete:
       - .pub-cache
     build:
       - export PUB_CACHE=$(pwd)/.pub-cache
       - export APP_VERSION=$(sed -n -E 's/^version:\ (.*)\+.*/\1/p' pubspec.yaml)
       - '[[ $APP_VERSION ]]'
-      - $$flutter$$/bin/flutter build apk --release --dart-define=APP_VERSION=$APP_VERSION
-        --dart-define=UPDATE_CHECK=false
+      - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-arm
+        --dart-define=APP_VERSION=$APP_VERSION --dart-define=UPDATE_CHECK=false
+
+  - versionName: 0.0.18
+    versionCode: 182
+    commit: 780f47f714160b7145a6721cdd3cdb7fd98a3d65
+    output: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+    srclibs:
+      - flutter@stable
+    rm:
+      - ios
+      - linux
+      - macos
+      - web
+      - windows
+    prebuild:
+      - flutterVersion=$(sed -n -E "s/.*flutter-version:\ '(.*)'/\1/p" .github/workflows/release.yml)
+      - '[[ $flutterVersion ]]'
+      - git -C $$flutter$$ checkout -f $flutterVersion
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get --enforce-lockfile
+    scandelete:
+      - .pub-cache
+    build:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - export APP_VERSION=$(sed -n -E 's/^version:\ (.*)\+.*/\1/p' pubspec.yaml)
+      - '[[ $APP_VERSION ]]'
+      - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-arm64
+        --dart-define=APP_VERSION=$APP_VERSION --dart-define=UPDATE_CHECK=false
+
+  - versionName: 0.0.18
+    versionCode: 183
+    commit: 780f47f714160b7145a6721cdd3cdb7fd98a3d65
+    output: build/app/outputs/flutter-apk/app-x86_64-release.apk
+    srclibs:
+      - flutter@stable
+    rm:
+      - ios
+      - linux
+      - macos
+      - web
+      - windows
+    prebuild:
+      - flutterVersion=$(sed -n -E "s/.*flutter-version:\ '(.*)'/\1/p" .github/workflows/release.yml)
+      - '[[ $flutterVersion ]]'
+      - git -C $$flutter$$ checkout -f $flutterVersion
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get --enforce-lockfile
+    scandelete:
+      - .pub-cache
+    build:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - export APP_VERSION=$(sed -n -E 's/^version:\ (.*)\+.*/\1/p' pubspec.yaml)
+      - '[[ $APP_VERSION ]]'
+      - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-x64
+        --dart-define=APP_VERSION=$APP_VERSION --dart-define=UPDATE_CHECK=false
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
+VercodeOperation:
+  - 10 * %c + 1
+  - 10 * %c + 2
+  - 10 * %c + 3
 UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-CurrentVersion: 0.0.17
-CurrentVersionCode: 17
+CurrentVersion: 0.0.18
+CurrentVersionCode: 183
