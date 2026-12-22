@@ -150,7 +150,9 @@ Update. Settings has an on/off switch. F-Droid builds pass `--dart-define=UPDATE
 
 ## F-Droid
 
-Submission is in progress; the app is not listed yet. Two pieces live in this repo:
+Submitted 2026-12-22 as v0.0.17: <https://gitlab.com/fdroid/fdroiddata/-/merge_requests/63619>
+(fork branch `cc.screenguard.mobile`, pipeline green, `NonFreeNet` declared for the
+optional ScreenGuard Cloud button). Not listed yet. Two pieces live in this repo:
 
 - `fastlane/metadata/android/en-US/` — F-Droid harvests this from the source repo to
   build the listing. **Every release needs `changelogs/<versionCode>.txt`** (literally the
