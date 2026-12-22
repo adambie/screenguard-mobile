@@ -150,7 +150,7 @@ Update. Settings has an on/off switch. F-Droid builds pass `--dart-define=UPDATE
 
 ## F-Droid
 
-Submitted 2026-12-22 as v0.0.17: <https://gitlab.com/fdroid/fdroiddata/-/merge_requests/63619>
+Submitted 2026-12-22 (v0.0.17, revised to v0.0.18 split APKs after review): <https://gitlab.com/fdroid/fdroiddata/-/merge_requests/63619>
 (fork branch `cc.screenguard.mobile`, pipeline green, `NonFreeNet` declared for the
 optional ScreenGuard Cloud button). Not listed yet. Two pieces live in this repo:
 
