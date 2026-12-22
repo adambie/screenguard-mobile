@@ -158,7 +158,9 @@ Submission is in progress; the app is not listed yet. Two pieces live in this re
   `full_description.txt` takes F-Droid's HTML subset (`b`, `i`, `ul`, `li`, `a href`, …) —
   markdown is not rendered. Only `en-US` exists so far; the other 5 shipped locales could
   get their own dirs.
-- `docs/fdroid/cc.screenguard.mobile.yml` — reference copy of the build recipe. The real
+- `docs/fdroid/cc.screenguard.mobile.yml` — reference copy of the build recipe, kept
+  byte-identical to what `fdroid rewritemeta` outputs (no comments: the notes, the
+  signingConfig gotcha and the local test-build steps are in `docs/fdroid/README.md`). The real
   one lives in fdroiddata; this copy exists so a new release can append a Builds block
   without rediscovering the recipe. It pulls Flutter via the `flutter` **srclib** (not a
   submodule, so the SDK stays out of this repo) and derives both the Flutter version and
