@@ -137,7 +137,7 @@ Redoing a release: `gh run rerun <id>`, or delete + re-push the tag
 (`git push origin :refs/tags/v0.0.10`, then re-tag). `action-gh-release@v2` updates an
 existing release rather than failing, so a re-run replaces the asset in place.
 
-Current state: tag `v0.0.17` (Dec 2026).
+Current state: tag `v0.0.18` (Dec 2026).
 
 ## Update notice
 
@@ -155,8 +155,11 @@ Submitted 2026-12-22 as v0.0.17: <https://gitlab.com/fdroid/fdroiddata/-/merge_r
 optional ScreenGuard Cloud button). Not listed yet. Two pieces live in this repo:
 
 - `fastlane/metadata/android/en-US/` — F-Droid harvests this from the source repo to
-  build the listing. **Every release needs `changelogs/<versionCode>.txt`** (literally the
-  versionCode, no padding, max 500 chars) or that version ships with no release notes.
+  build the listing. F-Droid builds one APK per ABI, versionCode `10 * N + 1/2/3` (see
+  below), and matches changelogs to *those* codes: **every release needs
+  `changelogs/<10N+1>.txt`, `<10N+2>.txt` and `<10N+3>.txt`** (same text, max 500 chars;
+  `<10N+3>` is also the listing's "what's new"). A plain `<N>.txt` matches nothing in
+  F-Droid; GitHub releases use generated notes.
   `full_description.txt` takes F-Droid's HTML subset (`b`, `i`, `ul`, `li`, `a href`, …) —
   markdown is not rendered. Only `en-US` exists so far; the other 5 shipped locales could
   get their own dirs.
@@ -167,7 +170,12 @@ optional ScreenGuard Cloud button). Not listed yet. Two pieces live in this repo
   without rediscovering the recipe. It pulls Flutter via the `flutter` **srclib** (not a
   submodule, so the SDK stays out of this repo) and derives both the Flutter version and
   `APP_VERSION` by `sed`ing `release.yml` and `pubspec.yaml` — both verified to match
-  exactly once. Universal APK, no `--split-per-abi`, so no `VercodeOperation`.
+  exactly once. Since v0.0.18 it has three build blocks (`--split-per-abi
+  --target-platform=android-arm|android-arm64|android-x64`, versionCodes `10N+1..3`,
+  `VercodeOperation`), as the F-Droid reviewer asked. `build.gradle.kts` overrides the
+  split APKs' versionCode to `10 * N + abi` (Flutter's own `1000 * abi + N` doesn't fit);
+  the universal GitHub APK has no ABI filter and keeps plain `N`. `pub get` runs with
+  `--enforce-lockfile`, so `pubspec.lock` must stay resolvable as committed.
 
 `docs/icon.svg` is the source for the 512x512 listing icon (the launcher icon is only
 defined as Android vector drawables, max 192x192 as PNG). Regeneration command is in the
@@ -196,11 +204,12 @@ three ABIs' Flutter engine).
   ```bash
   export PATH=$HOME/sdk/flutter/bin:$PATH
   flutter analyze && flutter test
-  git checkout analysis_options.yaml pubspec.lock   # see below
+  git checkout analysis_options.yaml   # see below
   ```
-  Every flutter run rewrites `analysis_options.yaml` (adds an `analyzer: exclude:` block)
-  and `pub get` re-resolves `pubspec.lock` (the committed lock predates the 3.47.2 pin, so
-  5 SDK-pinned packages move). Restore both before committing unless that's the point.
+  Every flutter run rewrites `analysis_options.yaml` (adds an `analyzer: exclude:` block);
+  restore it before committing. `pubspec.lock` now resolves unchanged under 3.47.2 and
+  F-Droid builds with `pub get --enforce-lockfile`, so commit a lock change only together
+  with the `pubspec.yaml` change that needs it.
   An Android SDK is at `~/sdk/android` (JDK at `~/sdk/jdk17`, set `ANDROID_HOME`/`JAVA_HOME`),
   so `flutter build apk` runs locally (debug key, no `key.properties`). The owner's phone
   (Pixel 8 Pro, `~/sdk/android/platform-tools/adb`) carries the release-signed app, so a local

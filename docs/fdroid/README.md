@@ -19,7 +19,13 @@ notes live in this README instead.
 - **`--dart-define=UPDATE_CHECK=false`**: F-Droid signs with its own key, so the
   update notice pointing at the GitHub APK must stay off.
 - **`commit:` is a full hash**, as F-Droid's merge request checklist requires.
-- **One universal APK** (no `--split-per-abi`, so no `VercodeOperation`).
+- **One APK per ABI** (since v0.0.18, asked for in review): three build blocks with
+  `--split-per-abi --target-platform=android-arm|android-arm64|android-x64`, versionCodes
+  `10 * N + 1|2|3`, computed for later releases by `VercodeOperation`. The matching
+  versionCode override is in `android/app/build.gradle.kts`; the universal GitHub APK
+  keeps plain `N`.
+- **`pub get --enforce-lockfile`** (asked for in review): the build uses
+  `pubspec.lock` exactly as committed.
 
 ## Gotcha: signing lines in Gradle
 
@@ -39,5 +45,6 @@ cc.screenguard.mobile:<versionCode>` as the `vagrant` user.
 ## Adding a release later
 
 Once the app is in F-Droid, `AutoUpdateMode` adds new versions from the `v*`
-tags by itself. Only `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`
-has to exist in the tagged commit.
+tags by itself. Only the changelogs have to exist in the tagged commit, one per
+split APK: `fastlane/metadata/android/en-US/changelogs/<10N+1>.txt`, `<10N+2>.txt`
+and `<10N+3>.txt` (for 0.0.18: 181, 182, 183).

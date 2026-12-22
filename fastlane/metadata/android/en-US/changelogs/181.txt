@@ -1,0 +1,1 @@
+Smaller download: F-Droid now builds one APK per processor type instead of one APK for all. No changes in the app itself.
