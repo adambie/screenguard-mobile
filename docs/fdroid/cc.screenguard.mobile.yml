@@ -1,3 +1,8 @@
+AntiFeatures:
+  NonFreeNet:
+    en-US: Optionally connects to ScreenGuard Cloud, a hosted service whose server
+      code is not public. Self-hosted ScreenGuard servers are free software (AGPL-3.0)
+      and work without it.
 Categories:
   - Digital Wellbeing
 License: AGPL-3.0-or-later
