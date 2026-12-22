@@ -40,7 +40,7 @@ Builds:
       - $$flutter$$/bin/flutter build apk --release --dart-define=APP_VERSION=$APP_VERSION
         --dart-define=UPDATE_CHECK=false
 
-AutoUpdateMode: Version v%v
+AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
 CurrentVersion: 0.0.17
