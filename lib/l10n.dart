@@ -375,7 +375,7 @@ class AppLocalizations {
   static const _en = <String, String>{
     'profiles': 'Profiles', 'devices': 'Devices', 'settings': 'Settings',
     'cancel': 'Cancel', 'save': 'Save', 'confirm': 'Confirm',
-    'errOffline': 'Can\'t reach the server. Check that the phone is on the same network as the server.',
+    'errOffline': 'Can\'t reach the server. Check the phone\'s network connection.',
     'errTimeout': 'The server didn\'t answer in time. Try again.',
     'errServer': 'The server ran into a problem. Try again later.',
     'errUnexpected': 'Something went wrong.',
@@ -617,7 +617,7 @@ class AppLocalizations {
   static const _pl = <String, String>{
     'profiles': 'Profile', 'devices': 'Urządzenia', 'settings': 'Ustawienia',
     'cancel': 'Anuluj', 'save': 'Zapisz', 'confirm': 'Potwierdź',
-    'errOffline': 'Brak połączenia z serwerem. Sprawdź, czy telefon jest w tej samej sieci co serwer.',
+    'errOffline': 'Brak połączenia z serwerem. Sprawdź połączenie sieciowe telefonu.',
     'errTimeout': 'Serwer nie odpowiedział na czas. Spróbuj ponownie.',
     'errServer': 'Serwer napotkał problem. Spróbuj później.',
     'errUnexpected': 'Coś poszło nie tak.',
@@ -849,7 +849,7 @@ class AppLocalizations {
   static const _es = <String, String>{
     'profiles': 'Perfiles', 'devices': 'Dispositivos', 'settings': 'Configuración',
     'cancel': 'Cancelar', 'save': 'Guardar', 'confirm': 'Confirmar',
-    'errOffline': 'No se puede conectar con el servidor. Comprueba que el teléfono esté en la misma red que el servidor.',
+    'errOffline': 'No se puede conectar con el servidor. Comprueba la conexión de red del teléfono.',
     'errTimeout': 'El servidor no respondió a tiempo. Inténtalo de nuevo.',
     'errServer': 'El servidor tuvo un problema. Inténtalo más tarde.',
     'errUnexpected': 'Algo salió mal.',
@@ -1078,7 +1078,7 @@ class AppLocalizations {
   static const _fr = <String, String>{
     'profiles': 'Profils', 'devices': 'Appareils', 'settings': 'Paramètres',
     'cancel': 'Annuler', 'save': 'Enregistrer', 'confirm': 'Confirmer',
-    'errOffline': 'Impossible de joindre le serveur. Vérifiez que le téléphone est sur le même réseau que le serveur.',
+    'errOffline': 'Impossible de joindre le serveur. Vérifiez la connexion réseau du téléphone.',
     'errTimeout': 'Le serveur n\'a pas répondu à temps. Réessayez.',
     'errServer': 'Le serveur a rencontré un problème. Réessayez plus tard.',
     'errUnexpected': 'Une erreur s\'est produite.',
@@ -1307,7 +1307,7 @@ class AppLocalizations {
   static const _de = <String, String>{
     'profiles': 'Profile', 'devices': 'Geräte', 'settings': 'Einstellungen',
     'cancel': 'Abbrechen', 'save': 'Speichern', 'confirm': 'Bestätigen',
-    'errOffline': 'Server nicht erreichbar. Prüfe, ob das Telefon im selben Netzwerk wie der Server ist.',
+    'errOffline': 'Server nicht erreichbar. Prüfe die Netzwerkverbindung des Telefons.',
     'errTimeout': 'Der Server hat nicht rechtzeitig geantwortet. Bitte erneut versuchen.',
     'errServer': 'Auf dem Server ist ein Problem aufgetreten. Später erneut versuchen.',
     'errUnexpected': 'Etwas ist schiefgelaufen.',
@@ -1536,7 +1536,7 @@ class AppLocalizations {
   static const _pt = <String, String>{
     'profiles': 'Perfis', 'devices': 'Dispositivos', 'settings': 'Configurações',
     'cancel': 'Cancelar', 'save': 'Salvar', 'confirm': 'Confirmar',
-    'errOffline': 'Não foi possível contactar o servidor. Verifique se o telefone está na mesma rede que o servidor.',
+    'errOffline': 'Não foi possível contactar o servidor. Verifique a conexão de rede do telefone.',
     'errTimeout': 'O servidor não respondeu a tempo. Tente novamente.',
     'errServer': 'O servidor teve um problema. Tente mais tarde.',
     'errUnexpected': 'Algo deu errado.',
