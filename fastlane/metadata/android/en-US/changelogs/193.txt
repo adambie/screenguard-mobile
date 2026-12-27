@@ -1,0 +1,6 @@
+Fixes from F-Droid testing:
+• No more endless spinner after restoring the phone from a backup: you are asked to sign in again. The sign-in is no longer included in Android backups.
+• Screens refresh on their own when you return to the app, switch tabs, and every 30 seconds.
+• Clear error messages, with the technical details one tap away.
+• A note when the connection to your server is not encrypted (http); https is tried first.
+• Screen-reader labels for icon buttons.
