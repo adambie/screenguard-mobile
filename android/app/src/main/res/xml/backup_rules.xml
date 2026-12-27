@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6–11 backup. The sign-in is encrypted with a Keystore key that a
+     backup never carries, so a restored copy could not be read: leave the
+     encrypted values (and their wrapped key) out. Settings are still backed up. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>
+</full-backup-content>

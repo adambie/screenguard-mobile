@@ -38,6 +38,18 @@ class AppLocalizations {
   String get rename => _t('rename');
   String get delete => _t('delete');
   String get failedToLoad => _t('failedToLoad');
+  String get errOffline => _t('errOffline');
+  String get errTimeout => _t('errTimeout');
+  String get errServer => _t('errServer');
+  String get errUnexpected => _t('errUnexpected');
+  String get details => _t('details');
+  String get hideDetails => _t('hideDetails');
+  String get insecureHttp => _t('insecureHttp');
+  String get refresh => _t('refresh');
+  String get previousWeek => _t('previousWeek');
+  String get nextWeek => _t('nextWeek');
+  String get editWindow => _t('editWindow');
+  String get deleteWindow => _t('deleteWindow');
   String get now => _t('now');
 
   // Server setup
@@ -363,6 +375,18 @@ class AppLocalizations {
   static const _en = <String, String>{
     'profiles': 'Profiles', 'devices': 'Devices', 'settings': 'Settings',
     'cancel': 'Cancel', 'save': 'Save', 'confirm': 'Confirm',
+    'errOffline': 'Can\'t reach the server. Check that the phone is on the same network as the server.',
+    'errTimeout': 'The server didn\'t answer in time. Try again.',
+    'errServer': 'The server ran into a problem. Try again later.',
+    'errUnexpected': 'Something went wrong.',
+    'details': 'Details',
+    'hideDetails': 'Hide details',
+    'insecureHttp': 'This connection isn\'t encrypted (http). Use it only on your home network.',
+    'refresh': 'Refresh',
+    'previousWeek': 'Previous week',
+    'nextWeek': 'Next week',
+    'editWindow': 'Edit time window',
+    'deleteWindow': 'Delete time window',
     'retry': 'Retry', 'signOut': 'Sign out', 'changeServer': 'Change server',
     'create': 'Create', 'send': 'Send', 'connect': 'Connect',
     'rename': 'Rename', 'delete': 'Delete', 'failedToLoad': 'Failed to load',
@@ -593,6 +617,18 @@ class AppLocalizations {
   static const _pl = <String, String>{
     'profiles': 'Profile', 'devices': 'Urządzenia', 'settings': 'Ustawienia',
     'cancel': 'Anuluj', 'save': 'Zapisz', 'confirm': 'Potwierdź',
+    'errOffline': 'Brak połączenia z serwerem. Sprawdź, czy telefon jest w tej samej sieci co serwer.',
+    'errTimeout': 'Serwer nie odpowiedział na czas. Spróbuj ponownie.',
+    'errServer': 'Serwer napotkał problem. Spróbuj później.',
+    'errUnexpected': 'Coś poszło nie tak.',
+    'details': 'Szczegóły',
+    'hideDetails': 'Ukryj szczegóły',
+    'insecureHttp': 'To połączenie nie jest szyfrowane (http). Używaj go tylko w sieci domowej.',
+    'refresh': 'Odśwież',
+    'previousWeek': 'Poprzedni tydzień',
+    'nextWeek': 'Następny tydzień',
+    'editWindow': 'Edytuj przedział czasu',
+    'deleteWindow': 'Usuń przedział czasu',
     'retry': 'Ponów', 'signOut': 'Wyloguj', 'changeServer': 'Zmień serwer',
     'create': 'Utwórz', 'send': 'Wyślij', 'connect': 'Połącz',
     'rename': 'Zmień nazwę', 'delete': 'Usuń', 'failedToLoad': 'Błąd ładowania',
@@ -813,6 +849,18 @@ class AppLocalizations {
   static const _es = <String, String>{
     'profiles': 'Perfiles', 'devices': 'Dispositivos', 'settings': 'Configuración',
     'cancel': 'Cancelar', 'save': 'Guardar', 'confirm': 'Confirmar',
+    'errOffline': 'No se puede conectar con el servidor. Comprueba que el teléfono esté en la misma red que el servidor.',
+    'errTimeout': 'El servidor no respondió a tiempo. Inténtalo de nuevo.',
+    'errServer': 'El servidor tuvo un problema. Inténtalo más tarde.',
+    'errUnexpected': 'Algo salió mal.',
+    'details': 'Detalles',
+    'hideDetails': 'Ocultar detalles',
+    'insecureHttp': 'Esta conexión no está cifrada (http). Úsala solo en tu red doméstica.',
+    'refresh': 'Actualizar',
+    'previousWeek': 'Semana anterior',
+    'nextWeek': 'Semana siguiente',
+    'editWindow': 'Editar franja horaria',
+    'deleteWindow': 'Eliminar franja horaria',
     'retry': 'Reintentar', 'signOut': 'Cerrar sesión', 'changeServer': 'Cambiar servidor',
     'create': 'Crear', 'send': 'Enviar', 'connect': 'Conectar',
     'rename': 'Renombrar', 'delete': 'Eliminar', 'failedToLoad': 'Error al cargar',
@@ -1030,6 +1078,18 @@ class AppLocalizations {
   static const _fr = <String, String>{
     'profiles': 'Profils', 'devices': 'Appareils', 'settings': 'Paramètres',
     'cancel': 'Annuler', 'save': 'Enregistrer', 'confirm': 'Confirmer',
+    'errOffline': 'Impossible de joindre le serveur. Vérifiez que le téléphone est sur le même réseau que le serveur.',
+    'errTimeout': 'Le serveur n\'a pas répondu à temps. Réessayez.',
+    'errServer': 'Le serveur a rencontré un problème. Réessayez plus tard.',
+    'errUnexpected': 'Une erreur s\'est produite.',
+    'details': 'Détails',
+    'hideDetails': 'Masquer les détails',
+    'insecureHttp': 'Cette connexion n\'est pas chiffrée (http). Utilisez-la uniquement sur votre réseau domestique.',
+    'refresh': 'Actualiser',
+    'previousWeek': 'Semaine précédente',
+    'nextWeek': 'Semaine suivante',
+    'editWindow': 'Modifier la plage horaire',
+    'deleteWindow': 'Supprimer la plage horaire',
     'retry': 'Réessayer', 'signOut': 'Se déconnecter', 'changeServer': 'Changer de serveur',
     'create': 'Créer', 'send': 'Envoyer', 'connect': 'Connecter',
     'rename': 'Renommer', 'delete': 'Supprimer', 'failedToLoad': 'Échec du chargement',
@@ -1247,6 +1307,18 @@ class AppLocalizations {
   static const _de = <String, String>{
     'profiles': 'Profile', 'devices': 'Geräte', 'settings': 'Einstellungen',
     'cancel': 'Abbrechen', 'save': 'Speichern', 'confirm': 'Bestätigen',
+    'errOffline': 'Server nicht erreichbar. Prüfe, ob das Telefon im selben Netzwerk wie der Server ist.',
+    'errTimeout': 'Der Server hat nicht rechtzeitig geantwortet. Bitte erneut versuchen.',
+    'errServer': 'Auf dem Server ist ein Problem aufgetreten. Später erneut versuchen.',
+    'errUnexpected': 'Etwas ist schiefgelaufen.',
+    'details': 'Details',
+    'hideDetails': 'Details ausblenden',
+    'insecureHttp': 'Diese Verbindung ist nicht verschlüsselt (http). Nutze sie nur im Heimnetz.',
+    'refresh': 'Aktualisieren',
+    'previousWeek': 'Vorherige Woche',
+    'nextWeek': 'Nächste Woche',
+    'editWindow': 'Zeitfenster bearbeiten',
+    'deleteWindow': 'Zeitfenster löschen',
     'retry': 'Wiederholen', 'signOut': 'Abmelden', 'changeServer': 'Server wechseln',
     'create': 'Erstellen', 'send': 'Senden', 'connect': 'Verbinden',
     'rename': 'Umbenennen', 'delete': 'Löschen', 'failedToLoad': 'Laden fehlgeschlagen',
@@ -1464,6 +1536,18 @@ class AppLocalizations {
   static const _pt = <String, String>{
     'profiles': 'Perfis', 'devices': 'Dispositivos', 'settings': 'Configurações',
     'cancel': 'Cancelar', 'save': 'Salvar', 'confirm': 'Confirmar',
+    'errOffline': 'Não foi possível contactar o servidor. Verifique se o telefone está na mesma rede que o servidor.',
+    'errTimeout': 'O servidor não respondeu a tempo. Tente novamente.',
+    'errServer': 'O servidor teve um problema. Tente mais tarde.',
+    'errUnexpected': 'Algo deu errado.',
+    'details': 'Detalhes',
+    'hideDetails': 'Ocultar detalhes',
+    'insecureHttp': 'Esta conexão não é criptografada (http). Use-a apenas na sua rede doméstica.',
+    'refresh': 'Atualizar',
+    'previousWeek': 'Semana anterior',
+    'nextWeek': 'Próxima semana',
+    'editWindow': 'Editar janela de horário',
+    'deleteWindow': 'Excluir janela de horário',
     'retry': 'Tentar novamente', 'signOut': 'Sair', 'changeServer': 'Mudar servidor',
     'create': 'Criar', 'send': 'Enviar', 'connect': 'Conectar',
     'rename': 'Renomear', 'delete': 'Excluir', 'failedToLoad': 'Falha ao carregar',

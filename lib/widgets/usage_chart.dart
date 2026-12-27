@@ -95,6 +95,7 @@ class _UsageChartState extends ConsumerState<UsageChart> {
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.chevron_left),
+                  tooltip: l.previousWeek,
                   onPressed: _loading ? null : _prevWeek,
                 ),
                 Text(
@@ -103,6 +104,7 @@ class _UsageChartState extends ConsumerState<UsageChart> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.chevron_right),
+                  tooltip: l.nextWeek,
                   onPressed: (_weekOffset >= 0 || _loading) ? null : _nextWeek,
                 ),
               ],

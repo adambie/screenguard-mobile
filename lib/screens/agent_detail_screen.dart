@@ -5,6 +5,7 @@ import '../api_client.dart';
 import '../auth_provider.dart';
 import '../data_providers.dart';
 import '../l10n.dart';
+import '../widgets/error_view.dart';
 import '../models.dart';
 import '../settings_provider.dart';
 
@@ -19,7 +20,7 @@ class AgentDetailScreen extends ConsumerStatefulWidget {
 class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
   List<String>? _logLines;
   bool _logsLoading = false;
-  String? _logsError;
+  Object? _logsError;
 
   Future<void> _fetchLogs() async {
     setState(() { _logsLoading = true; _logsError = null; });
@@ -32,9 +33,9 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
     } on ApiException catch (e) {
-      setState(() { _logsError = e.message; _logsLoading = false; });
+      setState(() { _logsError = e; _logsLoading = false; });
     } catch (e) {
-      setState(() { _logsError = e.toString(); _logsLoading = false; });
+      setState(() { _logsError = e; _logsLoading = false; });
     }
   }
 
@@ -290,7 +291,7 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
           padding: const EdgeInsets.all(16),
           child: agentAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (e, _) => Center(child: ErrorView(error: e, center: true, onRetry: _refresh)),
             data: (agent) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -524,7 +525,7 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
             const SizedBox(height: 12),
             usersAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Text('Error: $e'),
+              error: (e, _) => ErrorView(error: e),
               data: (users) {
                 if (users.isEmpty) {
                   return Text(
@@ -578,7 +579,7 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
               const Center(child: CircularProgressIndicator()),
             ] else if (_logsError != null) ...[
               const SizedBox(height: 8),
-              Text(_logsError!, style: TextStyle(color: cs.error)),
+              ErrorView(error: _logsError!, onRetry: _fetchLogs),
             ] else if (_logLines != null) ...[
               const SizedBox(height: 12),
               Container(

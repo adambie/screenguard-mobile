@@ -4,6 +4,7 @@ import '../api_client.dart';
 import '../auth_provider.dart';
 import '../data_providers.dart';
 import '../l10n.dart';
+import '../widgets/error_view.dart';
 import '../models.dart';
 import 'agent_detail_screen.dart';
 
@@ -26,6 +27,7 @@ class AgentsScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
+            tooltip: l.refresh,
             onPressed: () => ref.invalidate(agentsProvider),
           ),
         ],
@@ -40,9 +42,10 @@ class AgentsScreen extends ConsumerWidget {
               children: [
                 Text(l.failedToLoad, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: () => ref.invalidate(agentsProvider),
-                  child: Text(l.retry),
+                ErrorView(
+                  error: e,
+                  center: true,
+                  onRetry: () => ref.invalidate(agentsProvider),
                 ),
               ],
             ),

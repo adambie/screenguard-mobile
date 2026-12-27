@@ -54,8 +54,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
     final prefs = await SharedPreferences.getInstance();
     final serverUrl = prefs.getString('server_url');
     final serverKind = _kindFromName(prefs.getString('server_kind'));
-    final token = await _storage.read(key: 'auth_token');
+    final token = await _readToken();
     state = AuthState(serverUrl: serverUrl, serverKind: serverKind, token: token);
+  }
+
+  /// After a restore from an Android backup the encrypted values can come
+  /// back without the Keystore key that opens them, and every read throws.
+  /// Treat that as signed out: wipe the unreadable values so the parent
+  /// signs in again on the same server instead of hanging on the spinner.
+  Future<String?> _readToken() async {
+    try {
+      return await _storage.read(key: 'auth_token');
+    } catch (_) {
+      try {
+        await _storage.deleteAll();
+      } catch (_) {}
+      return null;
+    }
   }
 
   Future<void> setServerUrl(String url, ServerKind kind) async {
@@ -104,7 +119,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
-    await _storage.deleteAll();
+    try {
+      await _storage.deleteAll();
+    } catch (_) {}
     state = AuthState(serverUrl: state.serverUrl, serverKind: state.serverKind);
   }
 }

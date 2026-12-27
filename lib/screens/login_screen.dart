@@ -113,6 +113,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     .bodyMedium
                     ?.copyWith(color: cs.onSurfaceVariant),
               ),
+              if (ref.watch(authProvider).serverUrl?.startsWith('http://') ?? false) ...[
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.lock_open, size: 18, color: cs.onSurfaceVariant),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(l.insecureHttp,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: cs.onSurfaceVariant)),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 32),
               TextField(
                 controller: _userCtrl,

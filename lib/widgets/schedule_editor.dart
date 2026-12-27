@@ -108,10 +108,12 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.edit_outlined),
+                    tooltip: l.editWindow,
                     onPressed: () => _edit(i),
                   ),
                   IconButton(
                     icon: Icon(Icons.delete_outline, color: cs.error),
+                    tooltip: l.deleteWindow,
                     onPressed: () => _delete(i),
                   ),
                 ],

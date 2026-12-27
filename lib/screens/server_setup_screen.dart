@@ -166,7 +166,9 @@ class _ServerSetupScreenState extends ConsumerState<ServerSetupScreen> {
 
     setState(() { _connecting = true; _error = null; });
     try {
-      for (final url in ['http://$authority', 'https://$authority']) {
+      // https first, so a server behind TLS is never reached over plain http
+      // just because both answer.
+      for (final url in ['https://$authority', 'http://$authority']) {
         try {
           final kind = await probeScreenGuardServer(url);
           await ref.read(authProvider.notifier).setServerUrl(url, kind);

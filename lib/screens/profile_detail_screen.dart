@@ -4,6 +4,7 @@ import '../api_client.dart';
 import '../auth_provider.dart';
 import '../data_providers.dart';
 import '../l10n.dart';
+import '../widgets/error_view.dart';
 import '../models.dart';
 import '../utils.dart';
 import '../widgets/adjust_time_dialog.dart';
@@ -453,7 +454,7 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                 error: (e, _) => Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text('Error loading settings: $e'),
+                    child: ErrorView(error: e),
                   ),
                 ),
                 data: (profile) => Column(
@@ -500,7 +501,7 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
               child: Padding(
                   padding: EdgeInsets.all(16),
                   child: CircularProgressIndicator())),
-          error: (e, _) => Text('Error: $e'),
+          error: (e, _) => ErrorView(error: e),
           data: (status) {
             final today = status.today;
             final isLocked = today.enforce == 'lock';

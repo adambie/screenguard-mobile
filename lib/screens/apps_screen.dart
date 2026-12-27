@@ -4,6 +4,7 @@ import '../api_client.dart';
 import '../auth_provider.dart';
 import '../data_providers.dart';
 import '../l10n.dart';
+import '../widgets/error_view.dart';
 import '../models.dart';
 import '../utils.dart';
 import '../widgets/adjust_time_dialog.dart';
@@ -308,7 +309,7 @@ class _AppsScreenState extends ConsumerState<AppsScreen> with _AppsActions {
         child: boardAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ListView(children: [
-            Padding(padding: const EdgeInsets.all(16), child: Text('$e')),
+            Padding(padding: const EdgeInsets.all(16), child: ErrorView(error: e, onRetry: reload)),
           ]),
           data: (board) {
             if (board == null) {

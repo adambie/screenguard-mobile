@@ -4,6 +4,7 @@ import '../api_client.dart';
 import '../auth_provider.dart';
 import '../data_providers.dart';
 import '../l10n.dart';
+import '../widgets/error_view.dart';
 import '../models.dart';
 import '../utils.dart';
 import 'profile_detail_screen.dart';
@@ -23,7 +24,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
     } catch (e) {
-      if (mounted) _showError(e.toString());
+      if (mounted) _showError(friendlyError(AppLocalizations.of(context), e));
     }
   }
 
@@ -108,12 +109,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               children: [
                 Text(l.failedToLoad, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                Text(e.toString(),
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => ref.invalidate(dashboardProvider),
-                  child: Text(l.retry),
+                ErrorView(
+                  error: e,
+                  center: true,
+                  onRetry: () => ref.invalidate(dashboardProvider),
                 ),
               ],
             ),
