@@ -47,4 +47,4 @@ cc.screenguard.mobile:<versionCode>` as the `vagrant` user.
 Once the app is in F-Droid, `AutoUpdateMode` adds new versions from the `v*`
 tags by itself. Only the changelogs have to exist in the tagged commit, one per
 split APK: `fastlane/metadata/android/en-US/changelogs/<10N+1>.txt`, `<10N+2>.txt`
-and `<10N+3>.txt` (for 0.0.19: 191, 192, 193).
+and `<10N+3>.txt` (for 0.0.20: 201, 202, 203).
