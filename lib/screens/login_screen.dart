@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import '../api_client.dart';
 import '../auth_provider.dart';
 import '../l10n.dart';
@@ -62,7 +63,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       final client = ref.read(apiClientProvider);
       if (_setupNeeded) {
-        await client.post('/auth/setup', {'username': username, 'password': password});
+        // Schedules are read in the admin's timezone; without one the server
+        // stays on UTC and every time window is shifted.
+        final timezone = await _phoneTimezone();
+        await client.post('/auth/setup', {
+          'username': username,
+          'password': password,
+          'timezone': ?timezone,
+        });
       }
       final data = await client
           .post('/auth/login', {'username': username, 'password': password})
@@ -76,6 +84,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// The phone's IANA timezone (e.g. "Europe/Warsaw"), or null if unknown.
+  Future<String?> _phoneTimezone() async {
+    try {
+      final id = (await FlutterTimezone.getLocalTimezone()).identifier;
+      return id.contains('/') || id == 'UTC' ? id : null;
+    } catch (_) {
+      return null;
     }
   }
 

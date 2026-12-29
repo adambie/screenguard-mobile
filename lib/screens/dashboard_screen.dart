@@ -7,6 +7,7 @@ import '../l10n.dart';
 import '../widgets/error_view.dart';
 import '../models.dart';
 import '../utils.dart';
+import 'main_shell.dart';
 import 'profile_detail_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -156,12 +157,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-class _PendingAgentsBanner extends StatelessWidget {
+class _PendingAgentsBanner extends ConsumerWidget {
   final int count;
   const _PendingAgentsBanner({required this.count});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
     return Card(
@@ -173,6 +174,10 @@ class _PendingAgentsBanner extends StatelessWidget {
           style: TextStyle(color: cs.onTertiaryContainer),
         ),
         trailing: Icon(Icons.chevron_right, color: cs.tertiary),
+        onTap: () {
+          ref.invalidate(agentsProvider);
+          ref.read(mainTabProvider.notifier).state = 1;
+        },
       ),
     );
   }
@@ -194,9 +199,10 @@ class _AppRequestsBanner extends ConsumerWidget {
       ref.invalidate(appApprovalsProvider(r.profileId));
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
+    } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(friendlyError(AppLocalizations.of(context), e))));
       }
     }
   }

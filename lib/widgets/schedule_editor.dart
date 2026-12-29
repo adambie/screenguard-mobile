@@ -60,8 +60,11 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    await widget.onSave(_schedules);
-    if (mounted) setState(() => _saving = false);
+    try {
+      await widget.onSave(_schedules);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -164,6 +167,10 @@ Future<List<Schedule>?> _showScheduleDialog(
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setStateDialog) {
         final l = AppLocalizations.of(ctx);
+        // A window can't cross midnight: an end at or before the start
+        // (00:00 included) would leave the whole day outside the window.
+        final validTimes = endTime.hour * 60 + endTime.minute >
+            startTime.hour * 60 + startTime.minute;
         return AlertDialog(
           title: Text(existing == null ? l.addTimeWindow : l.editTimeWindow),
           content: Column(
@@ -252,6 +259,12 @@ Future<List<Schedule>?> _showScheduleDialog(
                   ),
                 ],
               ),
+              if (!validTimes) ...[
+                const SizedBox(height: 12),
+                Text(l.windowEndBeforeStart,
+                    style: TextStyle(
+                        color: Theme.of(ctx).colorScheme.error, fontSize: 13)),
+              ],
             ],
           ),
           actions: [
@@ -260,7 +273,7 @@ Future<List<Schedule>?> _showScheduleDialog(
               child: Text(l.cancel),
             ),
             FilledButton(
-              onPressed: days.isEmpty
+              onPressed: days.isEmpty || !validTimes
                   ? null
                   : () => Navigator.pop(ctx, [
                         for (final d in days.toList()..sort())

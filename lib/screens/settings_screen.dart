@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api_client.dart';
 import '../auth_provider.dart';
 import '../l10n.dart';
+import '../widgets/error_view.dart';
 import '../settings_provider.dart';
 import '../update_check.dart';
 
@@ -120,11 +121,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         await ref.read(apiClientProvider).patch('/auth/me', {'timezone': picked});
       } on UnauthorizedException {
         ref.read(authProvider.notifier).relogin();
-      } on ApiException catch (e) {
+      } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(e.message),
+              content: Text(friendlyError(AppLocalizations.of(context), e)),
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
           );

@@ -56,8 +56,11 @@ class _DailyLimitsEditorState extends State<DailyLimitsEditor> {
         limits.add(DailyLimit(dayOfWeek: i, allowedMinutes: _minutes[i]));
       }
     }
-    await widget.onSave(limits);
-    if (mounted) setState(() => _saving = false);
+    try {
+      await widget.onSave(limits);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override

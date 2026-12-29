@@ -9,6 +9,9 @@ import 'agents_screen.dart';
 import 'dashboard_screen.dart';
 import 'settings_screen.dart';
 
+/// The selected bottom tab, so other screens can switch it (0 profiles, 1 devices).
+final mainTabProvider = StateProvider<int>((ref) => 0);
+
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
@@ -18,7 +21,6 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell>
     with WidgetsBindingObserver {
-  int _index = 0;
   Timer? _timer;
 
   @override
@@ -53,16 +55,17 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 
   void _select(int i) {
-    if (i != _index) refreshLiveData(ref);
-    setState(() => _index = i);
+    if (i != ref.read(mainTabProvider)) refreshLiveData(ref);
+    ref.read(mainTabProvider.notifier).state = i;
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final index = ref.watch(mainTabProvider);
     return Scaffold(
       body: IndexedStack(
-        index: _index,
+        index: index,
         children: const [
           DashboardScreen(),
           AgentsScreen(),
@@ -71,7 +74,7 @@ class _MainShellState extends ConsumerState<MainShell>
         ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
+        selectedIndex: index,
         onDestinationSelected: _select,
         destinations: [
           NavigationDestination(

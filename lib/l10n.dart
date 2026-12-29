@@ -38,6 +38,7 @@ class AppLocalizations {
   String get rename => _t('rename');
   String get delete => _t('delete');
   String get failedToLoad => _t('failedToLoad');
+  String get windowEndBeforeStart => _t('windowEndBeforeStart');
   String get errOffline => _t('errOffline');
   String get errTimeout => _t('errTimeout');
   String get errServer => _t('errServer');
@@ -387,6 +388,7 @@ class AppLocalizations {
     'nextWeek': 'Next week',
     'editWindow': 'Edit time window',
     'deleteWindow': 'Delete time window',
+    'windowEndBeforeStart': 'The end must be later than the start. For “until midnight”, use 23:59.',
     'retry': 'Retry', 'signOut': 'Sign out', 'changeServer': 'Change server',
     'create': 'Create', 'send': 'Send', 'connect': 'Connect',
     'rename': 'Rename', 'delete': 'Delete', 'failedToLoad': 'Failed to load',
@@ -629,6 +631,7 @@ class AppLocalizations {
     'nextWeek': 'Następny tydzień',
     'editWindow': 'Edytuj przedział czasu',
     'deleteWindow': 'Usuń przedział czasu',
+    'windowEndBeforeStart': 'Koniec musi być później niż początek. „Do północy” to 23:59.',
     'retry': 'Ponów', 'signOut': 'Wyloguj', 'changeServer': 'Zmień serwer',
     'create': 'Utwórz', 'send': 'Wyślij', 'connect': 'Połącz',
     'rename': 'Zmień nazwę', 'delete': 'Usuń', 'failedToLoad': 'Błąd ładowania',
@@ -861,6 +864,7 @@ class AppLocalizations {
     'nextWeek': 'Semana siguiente',
     'editWindow': 'Editar franja horaria',
     'deleteWindow': 'Eliminar franja horaria',
+    'windowEndBeforeStart': 'El final debe ser posterior al inicio. Para «hasta medianoche», usa 23:59.',
     'retry': 'Reintentar', 'signOut': 'Cerrar sesión', 'changeServer': 'Cambiar servidor',
     'create': 'Crear', 'send': 'Enviar', 'connect': 'Conectar',
     'rename': 'Renombrar', 'delete': 'Eliminar', 'failedToLoad': 'Error al cargar',
@@ -1090,6 +1094,7 @@ class AppLocalizations {
     'nextWeek': 'Semaine suivante',
     'editWindow': 'Modifier la plage horaire',
     'deleteWindow': 'Supprimer la plage horaire',
+    'windowEndBeforeStart': 'La fin doit être après le début. Pour « jusqu’à minuit », utilisez 23:59.',
     'retry': 'Réessayer', 'signOut': 'Se déconnecter', 'changeServer': 'Changer de serveur',
     'create': 'Créer', 'send': 'Envoyer', 'connect': 'Connecter',
     'rename': 'Renommer', 'delete': 'Supprimer', 'failedToLoad': 'Échec du chargement',
@@ -1319,6 +1324,7 @@ class AppLocalizations {
     'nextWeek': 'Nächste Woche',
     'editWindow': 'Zeitfenster bearbeiten',
     'deleteWindow': 'Zeitfenster löschen',
+    'windowEndBeforeStart': 'Das Ende muss nach dem Beginn liegen. Für „bis Mitternacht“ 23:59 wählen.',
     'retry': 'Wiederholen', 'signOut': 'Abmelden', 'changeServer': 'Server wechseln',
     'create': 'Erstellen', 'send': 'Senden', 'connect': 'Verbinden',
     'rename': 'Umbenennen', 'delete': 'Löschen', 'failedToLoad': 'Laden fehlgeschlagen',
@@ -1548,6 +1554,7 @@ class AppLocalizations {
     'nextWeek': 'Próxima semana',
     'editWindow': 'Editar janela de horário',
     'deleteWindow': 'Excluir janela de horário',
+    'windowEndBeforeStart': 'O fim deve ser depois do início. Para “até a meia-noite”, use 23:59.',
     'retry': 'Tentar novamente', 'signOut': 'Sair', 'changeServer': 'Mudar servidor',
     'create': 'Criar', 'send': 'Enviar', 'connect': 'Conectar',
     'rename': 'Renomear', 'delete': 'Excluir', 'failedToLoad': 'Falha ao carregar',

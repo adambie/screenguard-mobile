@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,12 +52,33 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
 
   @override
   void dispose() {
+    for (final t in _followUps) {
+      t.cancel();
+    }
     _codeCtrl.dispose();
     super.dispose();
   }
 
   /// Servers since Oct 2026 require the code shown on the computer; older ones
   /// ignore the body, and sent the code themselves (prefilled below).
+  final _followUps = <Timer>[];
+
+  /// A just-accepted computer connects and reports its users within seconds,
+  /// so look again a few times instead of waiting for a pull-to-refresh.
+  void _followUpAfterAccept() {
+    for (final t in _followUps) {
+      t.cancel();
+    }
+    _followUps
+      ..clear()
+      ..addAll([
+        for (final s in const [3, 6, 10, 15, 20, 30])
+          Timer(Duration(seconds: s), () {
+            if (mounted) _refresh();
+          }),
+      ]);
+  }
+
   Future<void> _accept(Agent agent) async {
     final l = AppLocalizations.of(context);
     final code = _codeCtrl.text.trim().isNotEmpty
@@ -72,6 +95,7 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
           .post('/agents/${widget.agentId}/accept', {'pairing_code': code});
       _codeCtrl.clear();
       _refresh();
+      _followUpAfterAccept();
       if (mounted) _snack(l.deviceAccepted);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
@@ -88,6 +112,8 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
       } else {
         _snack(e.message, error: true);
       }
+    } catch (e) {
+      if (mounted) _snack(friendlyError(l, e), error: true);
     } finally {
       if (mounted) setState(() => _accepting = false);
     }
@@ -106,8 +132,8 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
       }
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -120,8 +146,8 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).deletionCancelled);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -134,8 +160,8 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
       if (mounted) _snack(l.updateTriggered);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -153,8 +179,8 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
       }
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -188,8 +214,8 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
         _refresh();
       } on UnauthorizedException {
         ref.read(authProvider.notifier).relogin();
-      } on ApiException catch (e) {
-        if (mounted) _snack(e.message, error: true);
+      } catch (e) {
+        if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
       }
     }
   }
@@ -210,8 +236,8 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
       }
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 

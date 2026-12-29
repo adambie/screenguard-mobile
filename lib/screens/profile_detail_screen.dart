@@ -69,8 +69,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).timeAdjusted);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     } finally {
       if (mounted) setState(() => _applyingAdj = false);
     }
@@ -89,8 +89,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).screenTimeLocked);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     } finally {
       if (mounted) setState(() => _locking = false);
     }
@@ -139,8 +139,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(l.screenTimeLocked);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     } finally {
       if (mounted) setState(() => _locking = false);
     }
@@ -157,8 +157,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(l.screenTimeUnlocked);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     } finally {
       if (mounted) setState(() => _unlocking = false);
     }
@@ -184,8 +184,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).screenTimeUnlocked);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     } finally {
       if (mounted) setState(() => _unlocking = false);
     }
@@ -199,8 +199,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).messageSent);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -214,8 +214,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).limitsSaved);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -229,8 +229,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).scheduleSaved);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -244,8 +244,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).languageSaved);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -259,8 +259,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).lockBehaviorSaved);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -274,8 +274,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       if (mounted) _snack(AppLocalizations.of(context).graceMinutesSaved);
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -288,8 +288,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       _refresh();
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
@@ -305,8 +305,8 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
       }
     } on UnauthorizedException {
       ref.read(authProvider.notifier).relogin();
-    } on ApiException catch (e) {
-      if (mounted) _snack(e.message, error: true);
+    } catch (e) {
+      if (mounted) _snack(friendlyError(AppLocalizations.of(context), e), error: true);
     }
   }
 
