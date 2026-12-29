@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_client.dart';
+import 'notifications.dart';
 
 class AuthState {
   final String? serverUrl;
@@ -85,6 +86,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await prefs.remove('server_url');
     await prefs.remove('server_kind');
     await _storage.deleteAll();
+    await stopBackgroundChecks(forgetShown: true);
     state = const AuthState();
   }
 
@@ -99,20 +101,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (_relogging) return;
     _relogging = true;
     try {
-      final username = await _storage.read(key: 'auth_username');
-      final password = await _storage.read(key: 'auth_password');
-      if (username == null || password == null) {
+      final token = await storedRelogin(state.serverUrl ?? 'http://localhost:8080');
+      if (token == null) {
         await logout();
         return;
       }
-      final client = ApiClient(baseUrl: state.serverUrl ?? 'http://localhost:8080');
-      final data = await client.post('/auth/login', {'username': username, 'password': password})
-          as Map<String, dynamic>;
-      final token = data['token'] as String;
-      await _storage.write(key: 'auth_token', value: token);
       state = state._copy(token: token);
-    } catch (_) {
-      await logout();
     } finally {
       _relogging = false;
     }
@@ -122,7 +116,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       await _storage.deleteAll();
     } catch (_) {}
+    await stopBackgroundChecks();
     state = AuthState(serverUrl: state.serverUrl, serverKind: state.serverKind);
+  }
+}
+
+/// Signs in again with the stored username and password and stores the new
+/// token; null (and nothing stored) when there are none or they are refused.
+/// Also used by the background check, which has no [AuthNotifier].
+Future<String?> storedRelogin(String serverUrl) async {
+  const storage = FlutterSecureStorage();
+  try {
+    final username = await storage.read(key: 'auth_username');
+    final password = await storage.read(key: 'auth_password');
+    if (username == null || password == null) return null;
+    final data = await ApiClient(baseUrl: serverUrl)
+        .post('/auth/login', {'username': username, 'password': password}) as Map<String, dynamic>;
+    final token = data['token'] as String;
+    await storage.write(key: 'auth_token', value: token);
+    return token;
+  } catch (_) {
+    return null;
   }
 }
 

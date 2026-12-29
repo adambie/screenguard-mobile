@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'l10n.dart';
 
 String formatMinutes(int minutes) {
   if (minutes <= 0) return '0m';
@@ -84,3 +85,32 @@ String? cleanDomain(String text) {
   if (d.startsWith('www.')) d = d.substring(4);
   return _domainRe.hasMatch(d) ? d : null;
 }
+
+/// An app group's name in the app's language: the five built-in groups keep
+/// their translated names until the parent renames them.
+String builtinGroupLabel(AppLocalizations l, String? builtin, String name) {
+  const defaults = {
+    'games': 'Games',
+    'browsers': 'Web browsers',
+    'tools': 'Tools',
+    'system': 'System',
+    'blocked': 'Blocked',
+  };
+  if (builtin != null && defaults[builtin] == name) {
+    return switch (builtin) {
+      'games' => l.groupGames,
+      'browsers' => l.groupBrowsers,
+      'tools' => l.groupTools,
+      'system' => l.groupSystem,
+      _ => l.blocked,
+    };
+  }
+  return name;
+}
+
+/// "Ola asks for 15 more minutes on the computer" / "… of Games".
+String timeRequestText(AppLocalizations l, String child, int minutes,
+        {String? groupBuiltin, String? groupName, bool hasGroup = false}) =>
+    hasGroup
+        ? l.asksMoreGroup(child, minutes, builtinGroupLabel(l, groupBuiltin, groupName ?? ''))
+        : l.asksMoreComputer(child, minutes);

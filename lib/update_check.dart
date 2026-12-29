@@ -82,35 +82,47 @@ class UpdateCheckNotifier extends StateNotifier<bool> {
 final updateCheckProvider =
     StateNotifierProvider<UpdateCheckNotifier, bool>((ref) => UpdateCheckNotifier());
 
-/// A newer version, if any: asks GitHub at most once a day and remembers the
-/// answer in between. Null when checking is off, offline, or up to date.
-final updateProvider = FutureProvider<UpdateInfo?>((ref) async {
-  if (!updateCheckBuilt || !ref.watch(updateCheckProvider) || parseVersion(appVersion) == null) {
-    return null;
-  }
-  final prefs = await SharedPreferences.getInstance();
-  if (prefs.getBool('update_check') == false) return null; // setting not loaded yet
+/// Asks GitHub for the latest release when the last answer is a day old, and
+/// remembers it. Shared by the app and the background check, so both together
+/// still ask at most once a day. Offline or GitHub down: tried again next time.
+Future<void> refreshUpdateIfDue(SharedPreferences prefs) async {
   final last = prefs.getInt('update_checked_at') ?? 0;
   final now = DateTime.now().millisecondsSinceEpoch;
-  if (now - last >= _checkEvery.inMilliseconds) {
-    try {
-      final r = await http.get(Uri.parse(_latestUrl), headers: {
-        'Accept': 'application/vnd.github+json',
-        'User-Agent': 'ScreenGuard-mobile',
-      }).timeout(const Duration(seconds: 10));
-      if (r.statusCode == 200) {
-        final u = updateFrom(jsonDecode(r.body) as Map<String, dynamic>, appVersion);
-        await prefs.setInt('update_checked_at', now);
-        await prefs.setString('update_version', u?.version ?? '');
-        await prefs.setString('update_url', u?.url ?? '');
-      }
-    } catch (_) {
-      // offline or GitHub unreachable: try again next start
+  if (now - last < _checkEvery.inMilliseconds) return;
+  try {
+    final r = await http.get(Uri.parse(_latestUrl), headers: {
+      'Accept': 'application/vnd.github+json',
+      'User-Agent': 'ScreenGuard-mobile',
+    }).timeout(const Duration(seconds: 10));
+    if (r.statusCode == 200) {
+      final u = updateFrom(jsonDecode(r.body) as Map<String, dynamic>, appVersion);
+      await prefs.setInt('update_checked_at', now);
+      await prefs.setString('update_version', u?.version ?? '');
+      await prefs.setString('update_url', u?.url ?? '');
     }
-  }
+  } catch (_) {}
+}
+
+/// The newer version last seen on GitHub, or null.
+UpdateInfo? cachedUpdate(SharedPreferences prefs) {
   final v = prefs.getString('update_version') ?? '';
   final url = prefs.getString('update_url') ?? '';
   return v.isNotEmpty && url.isNotEmpty && isNewer(v, appVersion) ? UpdateInfo(v, url) : null;
+}
+
+/// Whether this build looks for updates at all, and the parent left it on.
+bool updateCheckOn(SharedPreferences prefs) =>
+    updateCheckBuilt && parseVersion(appVersion) != null && prefs.getBool('update_check') != false;
+
+/// A newer version, if any: asks GitHub at most once a day and remembers the
+/// answer in between. Null when checking is off, offline, or up to date.
+final updateProvider = FutureProvider<UpdateInfo?>((ref) async {
+  if (!ref.watch(updateCheckProvider)) return null;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload(); // the background check may have asked GitHub meanwhile
+  if (!updateCheckOn(prefs)) return null;
+  await refreshUpdateIfDue(prefs);
+  return cachedUpdate(prefs);
 });
 
 /// Opens the download in the browser; the parent opens the file from there.

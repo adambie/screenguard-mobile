@@ -497,12 +497,15 @@ class AppRequest {
   final String profileName;
   final String appId;
   final String name;
+  /// When the child asked; a new ask for the same app notifies again.
+  final int? requestedAt;
 
   const AppRequest({
     required this.profileId,
     required this.profileName,
     required this.appId,
     required this.name,
+    this.requestedAt,
   });
 
   factory AppRequest.fromJson(Map<String, dynamic> j) => AppRequest(
@@ -510,5 +513,38 @@ class AppRequest {
         profileName: (j['profile_name'] as String?) ?? '',
         appId: j['app_id'] as String,
         name: (j['name'] as String?) ?? (j['app_id'] as String),
+        requestedAt: (j['requested_at'] as num?)?.toInt(),
+      );
+}
+
+/// A child's request for more time today (#23), from `GET /time-requests`.
+class TimeRequest {
+  final String id;
+  final String profileId;
+  final String profileName;
+  /// Null: more time on the computer; else for one app group.
+  final String? groupId;
+  final String? groupName;
+  final String? groupBuiltin;
+  final int minutes;
+
+  const TimeRequest({
+    required this.id,
+    required this.profileId,
+    required this.profileName,
+    this.groupId,
+    this.groupName,
+    this.groupBuiltin,
+    required this.minutes,
+  });
+
+  factory TimeRequest.fromJson(Map<String, dynamic> j) => TimeRequest(
+        id: j['id'] as String,
+        profileId: j['profile_id'] as String,
+        profileName: (j['profile_name'] as String?) ?? '',
+        groupId: j['group_id'] as String?,
+        groupName: j['group_name'] as String?,
+        groupBuiltin: j['group_builtin'] as String?,
+        minutes: (j['minutes'] as num?)?.toInt() ?? 0,
       );
 }

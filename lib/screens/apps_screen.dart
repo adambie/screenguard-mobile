@@ -12,25 +12,7 @@ import '../widgets/board.dart';
 import '../widgets/daily_limits_editor.dart';
 
 /// Translated name for a predefined group the parents haven't renamed.
-String groupLabel(AppLocalizations l, AppGroup g) {
-  const defaults = {
-    'games': 'Games',
-    'browsers': 'Web browsers',
-    'tools': 'Tools',
-    'system': 'System',
-    'blocked': 'Blocked',
-  };
-  if (g.builtin != null && defaults[g.builtin] == g.name) {
-    return switch (g.builtin) {
-      'games' => l.groupGames,
-      'browsers' => l.groupBrowsers,
-      'tools' => l.groupTools,
-      'system' => l.groupSystem,
-      _ => l.blocked,
-    };
-  }
-  return g.name;
-}
+String groupLabel(AppLocalizations l, AppGroup g) => builtinGroupLabel(l, g.builtin, g.name);
 
 /// "45m of 1h today", "45m today", or "Blocked today".
 String groupUsage(AppLocalizations l, AppGroup g, int weekday) {

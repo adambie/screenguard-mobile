@@ -3,13 +3,18 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth_provider.dart';
 import 'l10n.dart';
+import 'notifications.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/server_setup_screen.dart';
 import 'settings_provider.dart';
 import 'update_check.dart';
+import 'whats_new.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initWhatsNew();
+  await initNotifications();
   runApp(const ProviderScope(child: App()));
 }
 

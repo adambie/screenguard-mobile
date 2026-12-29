@@ -13,6 +13,7 @@ const liveRefreshEvery = Duration(seconds: 30);
 void refreshLiveData(WidgetRef ref) {
   ref.invalidate(dashboardProvider);
   ref.invalidate(appRequestsProvider);
+  ref.invalidate(timeRequestsProvider);
   ref.invalidate(profileStatusProvider);
   ref.invalidate(appApprovalsProvider);
   ref.invalidate(agentsProvider);

@@ -137,7 +137,7 @@ Redoing a release: `gh run rerun <id>`, or delete + re-push the tag
 (`git push origin :refs/tags/v0.0.10`, then re-tag). `action-gh-release@v2` updates an
 existing release rather than failing, so a re-run replaces the asset in place.
 
-Current state: tag `v0.0.20` (Dec 2026).
+Current state: tag `v0.0.21` (Dec 2026).
 
 ## Update notice
 
@@ -147,6 +147,26 @@ version (About keeps a Download button). Download opens the APK in the browser
 (`url_launcher`) — no install permission in the app; the parent opens the file and taps
 Update. Settings has an on/off switch. F-Droid builds pass `--dart-define=UPDATE_CHECK=false`
 (their APK is signed with F-Droid's key, so the GitHub one can't update it).
+
+## Notifications
+
+`lib/notifications.dart`, no push service and no server change: a `workmanager` periodic
+job (15 min, Android delays it while idle) reads `/time-requests`, `/app-requests` and
+`/agents`, and shows with `flutter_local_notifications` what it hasn't shown before
+(remembered ids in SharedPreferences, `notified_<kind>`). It also announces an app update.
+On by default, switch in Settings. Without the Android permission the check does nothing,
+so nothing counts as shown. A phone away from the home network finds nothing until it is
+back. `/time-requests` is community only, server v0.10.36+ (404 reads as none).
+
+- The job runs in its own isolate: no Riverpod, no widgets; re-login goes through
+  `storedRelogin()` in `auth_provider.dart`.
+- `flutter_local_notifications` stays on 22.x: 23.x needs compileSdk 37 and AGP 9.1.
+- `res/raw/keep.xml` keeps the notification icon (named only from Dart) through shrinking.
+- WorkManager's two `FOREGROUND_SERVICE*` permissions are removed in the manifest.
+
+`lib/whats_new.dart` shows a dialog once after an update (not on a fresh install), before
+the notification permission is asked. A release with news changes `whatsNewId` and the
+`whatsNewText` strings; otherwise leave both.
 
 ## F-Droid
 
@@ -206,6 +226,8 @@ three ABIs' Flutter engine).
   flutter analyze && flutter test
   git checkout analysis_options.yaml   # see below
   ```
+  `android/gradle.properties` asks for an 8 GB heap, which got the owner's 14 GB laptop
+  OOM-killed; cap local builds with `GRADLE_OPTS='-Dorg.gradle.jvmargs="-Xmx3g"'`.
   Every flutter run rewrites `analysis_options.yaml` (adds an `analyzer: exclude:` block);
   restore it before committing. `pubspec.lock` now resolves unchanged under 3.47.2 and
   F-Droid builds with `pub get --enforce-lockfile`, so commit a lock change only together
@@ -231,7 +253,8 @@ three ABIs' Flutter engine).
   `flutter-version:` (a matrix entry, another job) would break their checkout.
 - Android permissions (`android/app/src/main/AndroidManifest.xml`): INTERNET,
   ACCESS_WIFI_STATE, ACCESS_NETWORK_STATE, CHANGE_WIFI_MULTICAST_STATE (the last is what
-  makes mDNS discovery work).
+  makes mDNS discovery work). The notification plugins add POST_NOTIFICATIONS, VIBRATE,
+  WAKE_LOCK and RECEIVE_BOOT_COMPLETED.
 - iOS/macOS/Linux/Windows runner dirs exist from `flutter create` but are unused and
   unbuilt — Android is the only shipped target.
 

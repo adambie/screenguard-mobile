@@ -1,0 +1,2 @@
+• Notifications (experimental) when your child asks for more time or an app, and when a new computer waits for approval. The app checks your server about every 15 minutes (later while the phone sleeps), without Google services. Switch off in Settings.
+• Answer requests for more time on the dashboard: add time, give a pass or say no (self-hosted server 0.10.36 or later).

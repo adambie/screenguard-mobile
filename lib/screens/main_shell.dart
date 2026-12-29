@@ -2,8 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n.dart';
 import '../live_refresh.dart';
+import '../notifications.dart';
+import '../update_check.dart';
+import '../whats_new.dart';
 import 'about_screen.dart';
 import 'agents_screen.dart';
 import 'dashboard_screen.dart';
@@ -28,10 +32,37 @@ class _MainShellState extends ConsumerState<MainShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _startTimer();
+    notificationTap.addListener(_onNotificationTap);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _onNotificationTap(); // the notification that launched the app
+      // first, so the parent knows why Android then asks about notifications
+      if (mounted) await showWhatsNew(context);
+      // signed in: (re)start the background check unless switched off
+      final p = await SharedPreferences.getInstance();
+      if (p.getBool('notifications') ?? true) await startBackgroundChecks();
+    });
+  }
+
+  /// Opens what a tapped notification is about.
+  Future<void> _onNotificationTap() async {
+    final kind = notificationTap.value;
+    if (kind == null || !mounted) return;
+    notificationTap.value = null;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    refreshLiveData(ref);
+    if (kind == NoticeKind.update) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final u = cachedUpdate(prefs);
+      if (u != null) await openUpdate(u);
+      return;
+    }
+    ref.read(mainTabProvider.notifier).state = kind == NoticeKind.device ? 1 : 0;
   }
 
   @override
   void dispose() {
+    notificationTap.removeListener(_onNotificationTap);
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();

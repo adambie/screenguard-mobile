@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api_client.dart';
 import '../auth_provider.dart';
 import '../l10n.dart';
+import '../notifications.dart';
 import '../widgets/error_view.dart';
 import '../settings_provider.dart';
 import '../update_check.dart';
@@ -143,6 +144,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final language = ref.watch(languageProvider);
     final showLogs = ref.watch(showLogsProvider);
     final checkUpdates = ref.watch(updateCheckProvider);
+    final notify = ref.watch(notificationsProvider);
 
     final langOptions = [
       (code: null as String?, name: l.languageAuto),
@@ -206,6 +208,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 style: const TextStyle(fontSize: 12)),
             value: showLogs,
             onChanged: (v) => ref.read(showLogsProvider.notifier).set(v),
+          ),
+          SwitchListTile(
+            title: Text(l.notifications),
+            subtitle: Text(l.notificationsHint,
+                style: const TextStyle(fontSize: 12)),
+            value: notify,
+            onChanged: (v) => ref.read(notificationsProvider.notifier).set(v),
           ),
           if (updateCheckBuilt)
             SwitchListTile(

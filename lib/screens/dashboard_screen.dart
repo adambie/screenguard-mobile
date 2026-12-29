@@ -68,8 +68,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _showError(String msg) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
   }
 
   @override
@@ -91,9 +92,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             onSelected: (v) {
               if (v == 'signout') ref.read(authProvider.notifier).logout();
             },
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'signout', child: Text(l.signOut)),
-            ],
+            itemBuilder: (_) => [PopupMenuItem(value: 'signout', child: Text(l.signOut))],
           ),
         ],
       ),
@@ -101,6 +100,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         onRefresh: () async {
           ref.invalidate(dashboardProvider);
           ref.invalidate(appRequestsProvider);
+          ref.invalidate(timeRequestsProvider);
         },
         child: dashAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -110,11 +110,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               children: [
                 Text(l.failedToLoad, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                ErrorView(
-                  error: e,
-                  center: true,
-                  onRetry: () => ref.invalidate(dashboardProvider),
-                ),
+                ErrorView(error: e, center: true, onRetry: () => ref.invalidate(dashboardProvider)),
               ],
             ),
           ),
@@ -129,11 +125,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       child: _PendingAgentsBanner(count: pendingAgents),
                     ),
                   ),
+                const SliverToBoxAdapter(child: _TimeRequestsBanner()),
                 const SliverToBoxAdapter(child: _AppRequestsBanner()),
                 if (profiles.isEmpty)
-                  SliverFillRemaining(
-                    child: Center(child: Text(l.noProfilesYet)),
-                  )
+                  SliverFillRemaining(child: Center(child: Text(l.noProfilesYet)))
                 else
                   SliverPadding(
                     padding: const EdgeInsets.all(16),
@@ -169,15 +164,122 @@ class _PendingAgentsBanner extends ConsumerWidget {
       color: cs.tertiaryContainer,
       child: ListTile(
         leading: Icon(Icons.computer, color: cs.tertiary),
-        title: Text(
-          l.devicesWaiting(count),
-          style: TextStyle(color: cs.onTertiaryContainer),
-        ),
+        title: Text(l.devicesWaiting(count), style: TextStyle(color: cs.onTertiaryContainer)),
         trailing: Icon(Icons.chevron_right, color: cs.tertiary),
         onTap: () {
           ref.invalidate(agentsProvider);
           ref.read(mainTabProvider.notifier).state = 1;
         },
+      ),
+    );
+  }
+}
+
+/// Children's requests for more time (#23), answered as on the web dashboard:
+/// add what was asked, give a pass for that long, or say no. Hidden when there
+/// are none, and on servers without them (404).
+class _TimeRequestsBanner extends ConsumerWidget {
+  const _TimeRequestsBanner();
+
+  Future<void> _decide(BuildContext context, WidgetRef ref, TimeRequest r, String action) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    String msg;
+    try {
+      final done =
+          await ref.read(apiClientProvider).post('/time-requests/${r.id}/decide', {
+                'action': action,
+                if (action != 'decline') 'minutes': r.minutes,
+              })
+              as Map<String, dynamic>?;
+      final n = (done?['minutes'] as num?)?.toInt() ?? r.minutes;
+      final until = done?['window_ends_at'] as String?;
+      msg = switch (action) {
+        'decline' => l.requestDeclined,
+        'pass' => l.passGiven(n),
+        _ => [l.requestAdded(n), if (until != null) l.allowedUntil(until)].join(' '),
+      };
+    } on UnauthorizedException {
+      ref.read(authProvider.notifier).relogin();
+      return;
+    } on ApiException catch (e) {
+      msg = switch (e.code) {
+        'not_waiting' => l.requestGone,
+        'group_no_time' => l.requestGroupNoTime,
+        _ => friendlyError(l, e),
+      };
+    } catch (e) {
+      msg = friendlyError(l, e);
+    }
+    ref.invalidate(timeRequestsProvider);
+    ref.invalidate(dashboardProvider);
+    ref.invalidate(profileStatusProvider(r.profileId));
+    messenger.showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final requests = ref.watch(timeRequestsProvider).valueOrNull ?? const [];
+    if (requests.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Card(
+        color: cs.primaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.more_time, color: cs.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    l.timeRequestsTitle,
+                    style: TextStyle(fontWeight: FontWeight.w600, color: cs.onPrimaryContainer),
+                  ),
+                ],
+              ),
+              for (final r in requests) ...[
+                const SizedBox(height: 8),
+                Text(
+                  timeRequestText(
+                    l,
+                    r.profileName,
+                    r.minutes,
+                    hasGroup: r.groupId != null,
+                    groupBuiltin: r.groupBuiltin,
+                    groupName: r.groupName,
+                  ),
+                  style: TextStyle(color: cs.onPrimaryContainer),
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 4,
+                    children: [
+                      TextButton(
+                        onPressed: () => _decide(context, ref, r, 'decline'),
+                        child: Text(l.sayNo),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => _decide(context, ref, r, 'pass'),
+                        child: Text(l.givePass),
+                      ),
+                      FilledButton(
+                        onPressed: () => _decide(context, ref, r, 'extra'),
+                        child: Text(l.addRequestedTime),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -190,10 +292,10 @@ class _AppRequestsBanner extends ConsumerWidget {
 
   Future<void> _decide(BuildContext context, WidgetRef ref, AppRequest r, bool approve) async {
     try {
-      await ref.read(apiClientProvider).post(
-        '/profiles/${r.profileId}/app-approvals/decision',
-        {'app_id': r.appId, 'approve': approve},
-      );
+      await ref.read(apiClientProvider).post('/profiles/${r.profileId}/app-approvals/decision', {
+        'app_id': r.appId,
+        'approve': approve,
+      });
       ref.invalidate(appRequestsProvider);
       ref.invalidate(appsBoardProvider(r.profileId));
       ref.invalidate(appApprovalsProvider(r.profileId));
@@ -201,8 +303,9 @@ class _AppRequestsBanner extends ConsumerWidget {
       ref.read(authProvider.notifier).relogin();
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(friendlyError(AppLocalizations.of(context), e))));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(friendlyError(AppLocalizations.of(context), e))));
       }
     }
   }
@@ -222,20 +325,25 @@ class _AppRequestsBanner extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Icon(Icons.new_releases_outlined, color: cs.tertiary),
-                const SizedBox(width: 8),
-                Text(l.newAppsBlocked(requests.length),
-                    style: TextStyle(
-                        fontWeight: FontWeight.w600, color: cs.onTertiaryContainer)),
-              ]),
+              Row(
+                children: [
+                  Icon(Icons.new_releases_outlined, color: cs.tertiary),
+                  const SizedBox(width: 8),
+                  Text(
+                    l.newAppsBlocked(requests.length),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: cs.onTertiaryContainer),
+                  ),
+                ],
+              ),
               const SizedBox(height: 4),
               for (final r in requests)
                 Row(
                   children: [
                     Expanded(
-                      child: Text(l.childTriedApp(r.profileName, r.name),
-                          style: TextStyle(color: cs.onTertiaryContainer)),
+                      child: Text(
+                        l.childTriedApp(r.profileName, r.name),
+                        style: TextStyle(color: cs.onTertiaryContainer),
+                      ),
                     ),
                     TextButton(
                       onPressed: () => _decide(context, ref, r, false),
@@ -276,9 +384,7 @@ class _ProfileCard extends StatelessWidget {
       child: InkWell(
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => ProfileDetailScreen(profileId: profile.id),
-          ),
+          MaterialPageRoute(builder: (_) => ProfileDetailScreen(profileId: profile.id)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,9 +399,7 @@ class _ProfileCard extends StatelessWidget {
                     foregroundColor: Colors.white,
                     radius: 24,
                     child: Text(
-                      profile.displayName.isNotEmpty
-                          ? profile.displayName[0].toUpperCase()
-                          : '?',
+                      profile.displayName.isNotEmpty ? profile.displayName[0].toUpperCase() : '?',
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -309,10 +413,9 @@ class _ProfileCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 profile.displayName,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w600),
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                               ),
                             ),
                             if (isLocked)
@@ -342,8 +445,8 @@ class _ProfileCard extends StatelessWidget {
                   color: isLocked
                       ? cs.error
                       : progress > 0.9
-                          ? Colors.orange
-                          : color,
+                      ? Colors.orange
+                      : color,
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(3),
                 ),
@@ -360,10 +463,9 @@ class _ProfileCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text(
                     l.devicesOnline(profile.agentsOnline, profile.agentsTotal),
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: cs.onSurfaceVariant),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -377,8 +479,7 @@ class _ProfileCard extends StatelessWidget {
   Widget _buildTimeText(BuildContext context) {
     final l = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
-    final style =
-        Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant);
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant);
 
     if (profile.limitMinutes == null) {
       return Text(l.usedNoLimit(formatMinutes(profile.usedMinutes)), style: style);

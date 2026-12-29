@@ -6,6 +6,8 @@ The app talks directly to your own ScreenGuard server over your local network. T
 <ul>
 <li>See each child's time left today, add or remove time, or lock them for today or until you unlock</li>
 <li>Manage apps: drag them between Blocked, groups with their own daily limit, and Allowed</li>
+<li>Answer requests for more time: add the time, give a pass or say no</li>
+<li>Get notified of requests and new computers. The app checks your server about every 15 minutes, without Google services</li>
 <li>Answer new-app requests: with "Block new apps" on, a new app waits until you allow it</li>
 <li>Block or allow web pages the same way</li>
 <li>Set daily limits and allowed time windows per weekday, with Mon–Fri and weekend shortcuts</li>
@@ -15,7 +17,7 @@ The app talks directly to your own ScreenGuard server over your local network. T
 
 <b>Requirements</b>
 <ul>
-<li>A running ScreenGuard server reachable from your phone (v0.10.22 or later for apps and the parent lock)</li>
+<li>A running ScreenGuard server reachable from your phone (v0.10.22 or later for apps and the parent lock, v0.10.36 or later for requests for more time)</li>
 <li>The server and agent are separate free software, at https://github.com/adambie/screenguard</li>
 </ul>
 

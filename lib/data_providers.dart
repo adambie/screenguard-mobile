@@ -98,10 +98,25 @@ final appApprovalsProvider =
   return data == null ? null : AppApprovals.fromJson(data);
 });
 
-final appRequestsProvider =
-    FutureProvider.autoDispose<List<AppRequest>>((ref) async {
-  final data = await _getOrNull(ref.watch(apiClientProvider), '/app-requests');
+final appRequestsProvider = FutureProvider.autoDispose<List<AppRequest>>(
+    (ref) => fetchAppRequests(ref.watch(apiClientProvider)));
+
+/// Parsed `GET /time-requests`; servers without them (ScreenGuard Cloud, and
+/// community before #23) answer 404, which reads as none.
+Future<List<TimeRequest>> fetchTimeRequests(ApiClient client) async {
+  final data = await _getOrNull(client, '/time-requests');
+  return ((data?['requests'] as List?) ?? const [])
+      .map((r) => TimeRequest.fromJson(r as Map<String, dynamic>))
+      .toList();
+}
+
+/// Parsed `GET /app-requests` (none on servers without apps).
+Future<List<AppRequest>> fetchAppRequests(ApiClient client) async {
+  final data = await _getOrNull(client, '/app-requests');
   return ((data?['requests'] as List?) ?? const [])
       .map((r) => AppRequest.fromJson(r as Map<String, dynamic>))
       .toList();
-});
+}
+
+final timeRequestsProvider = FutureProvider.autoDispose<List<TimeRequest>>(
+    (ref) => fetchTimeRequests(ref.watch(apiClientProvider)));
