@@ -20,6 +20,7 @@ void main() {
       await withServer((_) => throw error, () async {
         final e = await client.get('/profiles/p').then<NetworkException?>((_) => null, onError: networkError);
         expect(e?.maybeApplied, false);
+        expect(e.toString(), error.toString());
       });
     }
   });

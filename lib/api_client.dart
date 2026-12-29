@@ -19,18 +19,27 @@ class ApiException implements Exception {
 /// The request got no answer: no connection, a TLS failure, or a timeout.
 /// Screens already report [ApiException]s, so this reaches them the same way.
 class NetworkException extends ApiException {
+  /// What the HTTP stack threw; [toString] returns it, so ErrorView's
+  /// Details still show the technical text.
+  final Exception cause;
+
   /// A write that got no answer: a timeout, or a connection dropped after the
   /// request went out, may follow a server that applied it all the same, and
   /// the client cannot tell those from a request never sent. So the message
   /// asks for a refresh rather than a blind retry.
   final bool maybeApplied;
 
-  const NetworkException({this.maybeApplied = false}) : super(0, '');
+  const NetworkException(this.cause, {this.maybeApplied = false}) : super(0, '');
 
   @override
-  String get message => maybeApplied
-      ? AppLocalizations.current.noAnswerMaybeSaved
-      : AppLocalizations.current.connectionError;
+  String get message {
+    final l = AppLocalizations.current;
+    if (maybeApplied) return l.noAnswerMaybeSaved;
+    return cause is TimeoutException ? l.errTimeout : l.errOffline;
+  }
+
+  @override
+  String toString() => cause.toString();
 }
 
 class ApiClient {
@@ -73,7 +82,7 @@ class ApiClient {
       res = await request().timeout(const Duration(seconds: 10));
     } on Exception catch (e) {
       if (e is TimeoutException || e is IOException || e is http.ClientException) {
-        throw NetworkException(maybeApplied: write);
+        throw NetworkException(e, maybeApplied: write);
       }
       rethrow;
     }
