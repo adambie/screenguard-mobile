@@ -1,0 +1,5 @@
+More fixes from F-Droid testing:
+• Creating the admin account in the app now sets your timezone, so time windows are no longer shifted.
+• When the server can't be reached, actions show a message instead of failing silently or spinning forever.
+• A time window can no longer end before it starts (an end at 00:00 used to lock the whole day; use 23:59).
+• A newly accepted device shows up without a manual refresh, and the "devices waiting" banner opens Devices.
