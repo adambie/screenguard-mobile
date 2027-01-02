@@ -172,7 +172,9 @@ the notification permission is asked. A release with news changes `whatsNewId` a
 
 Submitted 2026-12-22 (v0.0.17, revised to v0.0.18 split APKs after review): <https://gitlab.com/fdroid/fdroiddata/-/merge_requests/63619>
 (fork branch `cc.screenguard.mobile`, pipeline green, `NonFreeNet` declared for the
-optional ScreenGuard Cloud button). Not listed yet. Two pieces live in this repo:
+optional ScreenGuard Cloud button). Listed at
+<https://f-droid.org/packages/cc.screenguard.mobile/> (seen 2027-01-02, v0.0.21). Two pieces live
+in this repo:
 
 - `fastlane/metadata/android/en-US/` — F-Droid harvests this from the source repo to
   build the listing. F-Droid builds one APK per ABI, versionCode `10 * N + 1/2/3` (see

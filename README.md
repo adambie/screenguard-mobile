@@ -5,9 +5,20 @@ Android companion app for [ScreenGuard](https://github.com/adambie/screenguard) 
 Manage screen time, apps and web pages for your children from your phone. No cloud
 required: the app talks directly to your ScreenGuard server on the local network.
 
+<p align="center">
+  <b>Now available on F-Droid!</b><br>
+  <a href="https://f-droid.org/packages/cc.screenguard.mobile/">
+    <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" height="80" alt="Get it on F-Droid" />
+  </a>
+</p>
+
 ## Download
 
-Grab `screenguard-android-<version>.apk` from the [latest release](https://github.com/adambie/screenguard-mobile/releases/latest) and sideload it (enable *Install unknown apps* in Android settings first).
+**[F-Droid](https://f-droid.org/packages/cc.screenguard.mobile/)** (recommended): search for *ScreenGuard* in the F-Droid app, which also keeps it up to date.
+
+**GitHub:** grab `screenguard-android-<version>.apk` from the [latest release](https://github.com/adambie/screenguard-mobile/releases/latest) and sideload it (enable *Install unknown apps* in Android settings first).
+
+The two are signed with different keys, so one can't update the other: to switch, uninstall the app, install it from the other source and sign in again.
 
 **Updating from 0.0.13 or older:** uninstall the old app first, then install the new APK and sign in again. Releases up to 0.0.13 were each signed with a different temporary key, so Android refuses to install over them. From 0.0.14 on, releases share one permanent key and install over each other.
 
